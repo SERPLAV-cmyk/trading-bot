@@ -1,6 +1,7 @@
 import os
 import threading
 from flask import Flask
+import numpy as np
 import pandas as pd
 import requests
 import telebot
@@ -8,7 +9,6 @@ from telebot import types
 
 TG_TOKEN = '9041060500:AAFL1S0-OpoU8xEzWlR0Tg7siT2qZ3ov03Q'.strip()
 TD_API_KEY = '990caaa3ded14a8a8e705f879929f386'.strip()
-
 
 bot = telebot.TeleBot(TG_TOKEN)
 app = Flask(__name__)
@@ -55,88 +55,196 @@ PAIRS = [
     'NZD/CAD',
 ]
 
-TIMEFRAMES = {'5 хв': '5min', '10 хв': '10min_custom', '15 хв': '15min'}
+TIMEFRAMES = {'5 мин': '5min', '10 мин': '10min_custom', '15 мин': '15min'}
 user_pair = {}
 
 
-def calculate_rsi(series, length=14):
-  delta = series.diff()
-  gain = delta.where(delta > 0, 0.0).ewm(alpha=1 / length, adjust=False).mean()
-  loss = (-delta.where(delta < 0, 0.0)).ewm(alpha=1 / length, adjust=False).mean()
-  rs = gain / loss
-  return 100 - (100 / (1 + rs))
+# --- РАСЧЕТ ИНДИКАТОРОВ ---
+def add_indicators(df):
+  close = df['close']
+  high = df['high']
+  low = df['low']
+
+  # 1. RSI (14)
+  delta = close.diff()
+  gain = delta.where(delta > 0, 0.0).ewm(alpha=1 / 14, adjust=False).mean()
+  loss = (-delta.where(delta < 0, 0.0)).ewm(alpha=1 / 14, adjust=False).mean()
+  df['RSI'] = 100 - (100 / (1 + (gain / loss)))
+
+  # 2. EMA (9, 21, 50)
+  df['EMA9'] = close.ewm(span=9, adjust=False).mean()
+  df['EMA21'] = close.ewm(span=21, adjust=False).mean()
+  df['EMA50'] = close.ewm(span=50, adjust=False).mean()
+
+  # 3. MACD (12, 26, 9)
+  ema12 = close.ewm(span=12, adjust=False).mean()
+  ema26 = close.ewm(span=26, adjust=False).mean()
+  df['MACD'] = ema12 - ema26
+  df['MACD_SIGNAL'] = df['MACD'].ewm(span=9, adjust=False).mean()
+
+  # 4. Bollinger Bands (20, 2)
+  sma20 = close.rolling(window=20).mean()
+  std20 = close.rolling(window=20).std()
+  df['BB_UPPER'] = sma20 + (std20 * 2)
+  df['BB_LOWER'] = sma20 - (std20 * 2)
+
+  # 5. Stochastic (14, 3)
+  low14 = low.rolling(window=14).min()
+  high14 = high.rolling(window=14).max()
+  df['STOCH_K'] = 100 * ((close - low14) / (high14 - low14 + 1e-9))
+  df['STOCH_D'] = df['STOCH_K'].rolling(window=3).mean()
+
+  # 6. CCI (20)
+  tp = (high + low + close) / 3
+  sma_tp = tp.rolling(window=20).mean()
+  mad = tp.rolling(window=20).apply(lambda x: np.abs(x - x.mean()).mean())
+  df['CCI'] = (tp - sma_tp) / (0.015 * mad + 1e-9)
+
+  return df
 
 
+# --- ПОИСК СВЕЧНЫХ ПАТТЕРНОВ ---
 def detect_patterns(df):
   bullish = []
   bearish = []
+
+  c0 = df.iloc[-3]
   c1 = df.iloc[-2]
   c2 = df.iloc[-1]
 
+  body0 = abs(c0['close'] - c0['open'])
+  body1 = abs(c1['close'] - c1['open'])
   body2 = abs(c2['close'] - c2['open'])
+
   range2 = c2['high'] - c2['low']
   upper_wick2 = c2['high'] - max(c2['open'], c2['close'])
   lower_wick2 = min(c2['open'], c2['close']) - c2['low']
 
   if range2 > 0:
-    if lower_wick2 > 2 * body2 and upper_wick2 < body2 * 0.5:
+    if lower_wick2 > 2 * body2 and upper_wick2 < body2 * 0.6:
       if c2['close'] >= c2['open']:
-        bullish.append('HAMMER')
+        bullish.append('Молот')
       else:
-        bearish.append('HANGING_MAN')
-    if upper_wick2 > 2 * body2 and lower_wick2 < body2 * 0.5:
+        bearish.append('Повешенный')
+
+    if upper_wick2 > 2 * body2 and lower_wick2 < body2 * 0.6:
       if c2['close'] >= c2['open']:
-        bullish.append('INVERTED_HAMMER')
+        bullish.append('Перевернутый молот')
       else:
-        bearish.append('SHOOTING_STAR')
+        bearish.append('Падающая звезда')
+
+    if body2 <= range2 * 0.1:
+      if lower_wick2 > upper_wick2 * 2:
+        bullish.append('Доджи-стрекоза')
+      elif upper_wick2 > lower_wick2 * 2:
+        bearish.append('Доджи-надгробие')
 
   if (
       c1['close'] < c1['open']
       and c2['close'] > c2['open']
       and c2['close'] > c1['open']
-      and c2['open'] < c1['close']
+      and c2['open'] <= c1['close']
   ):
-    bullish.append('BULLISH_ENGULFING')
+    bullish.append('Бычье поглощение')
   elif (
       c1['close'] > c1['open']
       and c2['close'] < c2['open']
       and c2['close'] < c1['open']
-      and c2['open'] > c1['close']
+      and c2['open'] >= c1['close']
   ):
-    bearish.append('BEARISH_ENGULFING')
+    bearish.append('Медвежье поглощение')
 
   mid1 = (c1['open'] + c1['close']) / 2
   if (
       c1['close'] < c1['open']
       and c2['close'] > c2['open']
-      and c2['open'] < c1['low']
+      and c2['open'] < c1['close']
       and c2['close'] > mid1
   ):
-    bullish.append('PIERCING')
+    bullish.append('Просвет в облаках')
   elif (
       c1['close'] > c1['open']
       and c2['close'] < c2['open']
-      and c2['open'] > c1['high']
+      and c2['open'] > c1['close']
       and c2['close'] < mid1
   ):
-    bearish.append('DARK_CLOUD_COVER')
+    bearish.append('Завеса из темных облаков')
 
-  return bullish, bearish
+  if (
+      c1['close'] < c1['open']
+      and c2['close'] > c2['open']
+      and c2['close'] < c1['open']
+      and c2['open'] > c1['close']
+  ):
+    bullish.append('Бычье Харами')
+  elif (
+      c1['close'] > c1['open']
+      and c2['close'] < c2['open']
+      and c2['close'] > c1['open']
+      and c2['open'] < c1['close']
+  ):
+    bearish.append('Медвежье Харами')
+
+  if (
+      abs(c1['low'] - c2['low']) <= range2 * 0.05
+      and c1['close'] < c1['open']
+      and c2['close'] > c2['open']
+  ):
+    bullish.append('Пинцет снизу')
+  elif (
+      abs(c1['high'] - c2['high']) <= range2 * 0.05
+      and c1['close'] > c1['open']
+      and c2['close'] < c2['open']
+  ):
+    bearish.append('Пинцет сверху')
+
+  if (
+      c0['close'] < c0['open']
+      and body1 < body0 * 0.5
+      and c2['close'] > c2['open']
+      and c2['close'] > (c0['open'] + c0['close']) / 2
+  ):
+    bullish.append('Утренняя звезда')
+  elif (
+      c0['close'] > c0['open']
+      and body1 < body0 * 0.5
+      and c2['close'] < c2['open']
+      and c2['close'] < (c0['open'] + c0['close']) / 2
+  ):
+    bearish.append('Вечерняя звезда')
+
+  if (
+      c0['close'] > c0['open']
+      and c1['close'] > c1['open']
+      and c2['close'] > c2['open']
+      and c2['close'] > c1['close'] > c0['close']
+  ):
+    bullish.append('Три белых солдата')
+  elif (
+      c0['close'] < c0['open']
+      and c1['close'] < c1['open']
+      and c2['close'] < c2['open']
+      and c2['close'] < c1['close'] < c0['close']
+  ):
+    bearish.append('Три черных вороны')
+
+  return list(set(bullish)), list(set(bearish))
 
 
+# --- КОМПЛЕКСНЫЙ АНАЛИЗ РЫНКА ---
 def analyze_market(symbol, tf_code):
   api_interval = '5min' if tf_code == '10min_custom' else tf_code
-  output_size = 100 if tf_code == '10min_custom' else 50
-  url = f'https://api.twelvedata.com/time_series?symbol={symbol}&interval={api_interval}&outputsize={output_size}&apikey={TD_API_KEY}'
+  output_size = 120 if tf_code == '10min_custom' else 100
+  url = f'https://twelvedata.com{symbol}&interval={api_interval}&outputsize={output_size}&apikey={TD_API_KEY}'
 
   try:
     response = requests.get(url).json()
 
     if 'values' not in response:
-      err_msg = response.get('message', 'Невідома помилка API')
+      err_msg = response.get('message', 'Неизвестная ошибка API')
       if 'API credits' in err_msg:
-        return '⏳ Забагато запитів за хвилину (ліміт 8/хв). Зачекайте 30 секунд і натисніть знову.'
-      return f'⚠️ Помилка отримання даних: {err_msg}'
+        return '⏳ Слишком много запросов в минуту (лимит 8/мин). Подождите 30 секунд и нажмите снова.'
+      return f'⚠️ Ошибка получения данных: {err_msg}'
 
     df = pd.DataFrame(response['values'])
     df = df.iloc[::-1].reset_index(drop=True)
@@ -152,92 +260,104 @@ def analyze_market(symbol, tf_code):
           .dropna()
           .reset_index()
       )
-    df['RSI'] = calculate_rsi(df['close'])
-    df['EMA50'] = df['close'].ewm(span=50, adjust=False).mean()
 
-    last_rsi = round(df['RSI'].iloc[-2], 1)
-    last_close = df['close'].iloc[-2]
-    last_ema = df['EMA50'].iloc[-2]
+    df = add_indicators(df)
 
+    closed_df = df.iloc[:-1]
+    row = closed_df.iloc[-1]
+    prev_row = closed_df.iloc[-2]
 
-    bullish, bearish = detect_patterns(df.iloc[:-1])
+    bull_score = 0
+    bear_score = 0
+    reasons_up = []
+    reasons_down = []
 
-
-    
-
-
-    tf_label = '10 хв' if tf_code == '10min_custom' else tf_code
-    msg = f'📊 **Аналіз {symbol} ({tf_label})**\n'
-    msg += f'📈 Поточний RSI: **{last_rsi}**\n\n'
-
-    if bullish and last_rsi < 35 and last_close > last_ema:
-
- 
-      msg += '🟢 **СИГНАЛ: ВГОРУ (CALL)**\n'
-      msg += f"🕯 Патерни: {', '.join(bullish)}"
-    elif bearish and last_rsi > 65 and last_close < last_ema:
-
-
-      msg += '🔴 **СИГНАЛ: ВНИЗ (PUT)**\n'
-      msg += f"🕯 Патерни: {', '.join(bearish)}"
-    elif bullish:
-      msg += '🟡 Слабкий сигнал ВГОРУ (RSI не в зоні перепроданості)\n'
-      msg += f"🕯 Патерни: {', '.join(bullish)}"
-    elif bearish:
-      msg += '🟡 Слабкий сигнал ВНИЗ (RSI не в зоні перекупленості)\n'
-      msg += f"🕯 Патерни: {', '.join(bearish)}"
+    if row['RSI'] < 35:
+      bull_score += 2.5
+      reasons_up.append(f"RSI перепродан ({row['RSI']:.1f})")
+    elif row['RSI'] > 65:
+      bear_score += 2.5
+      reasons_down.append(f"RSI перекуплен ({row['RSI']:.1f})")
+    elif row['RSI'] < 50:
+      bull_score += 0.5
     else:
-      msg += '⏳ **ЧІТКОГО СИГНАЛУ НЕМАЄ**\nПатернів розвороту не знайдено. Оберіть іншу пару з високою дохідністю.'
+      bear_score += 0.5
 
-    return msg
-  except Exception as e:
-    return f'❌ Помилка аналізу: {e}'
+    if row['EMA9'] > row['EMA21']:
+      bull_score += 1.5
+      reasons_up.append('EMA 9/21 Вверх')
+    else:
+      bear_score += 1.5
+      reasons_down.append('EMA 9/21 Вниз')
 
+    if row['close'] > row['EMA50']:
+      bull_score += 1.0
+    else:
+      bear_score += 1.0
 
-@bot.message_handler(commands=['start'])
-def start(message):
-  markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
-  markup.add(*[types.KeyboardButton(p) for p in PAIRS])
-  bot.send_message(
-      message.chat.id,
-      'Оберіть валютну пару з актуальною дохідністю на брокері (тільки реальний ринок, без OTC):',
-      reply_markup=markup,
-  )
+    if row['MACD'] > row['MACD_SIGNAL']:
+      bull_score += 1.5
+      if prev_row['MACD'] <= prev_row['MACD_SIGNAL']:
+        bull_score += 1.0
+        reasons_up.append('Пересечение MACD Вверх')
+    else:
+      bear_score += 1.5
+      if prev_row['MACD'] >= prev_row['MACD_SIGNAL']:
+        bear_score += 1.0
+        reasons_down.append('Пересечение MACD Вниз')
 
+    if row['close'] <= row['BB_LOWER']:
+      bull_score += 2.5
+      reasons_up.append('Отбой от нижней границы BB')
+    elif row['close'] >= row['BB_UPPER']:
+      bear_score += 2.5
+      reasons_down.append('Отбой от верхней границы BB')
 
-@bot.message_handler(func=lambda m: m.text in PAIRS)
-def choose_tf(message):
-  user_pair[message.chat.id] = message.text
-  markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
-  markup.add(
-      types.KeyboardButton('5 хв'),
-      types.KeyboardButton('10 хв'),
-      types.KeyboardButton('15 хв'),
-      types.KeyboardButton('⬅️ Всі пари'),
-  )
-  bot.send_message(
-      message.chat.id,
-      f'Обрано **{message.text}**. Виберіть час експірації:',
-     
-      reply_markup=markup,
-  )
+    if row['STOCH_K'] < 25 and row['STOCH_K'] > row['STOCH_D']:
+      bull_score += 2.0
+      reasons_up.append('Stochastic разворот вверх')
+    elif row['STOCH_K'] > 75 and row['STOCH_K'] < row['STOCH_D']:
+      bear_score += 2.0
+      reasons_down.append('Stochastic разворот вниз')
+    elif row['STOCH_K'] < 50:
+      bull_score += 0.5
+    else:
+      bear_score += 0.5
 
+    if row['CCI'] < -100:
+      bull_score += 1.5
+      reasons_up.append('CCI в зоне покупок')
+    elif row['CCI'] > 100:
+      bear_score += 1.5
+      reasons_down.append('CCI в зоне продаж')
 
-@bot.message_handler(func=lambda m: m.text == '⬅️ Всі пари')
-def go_back(message):
-  start(message)
+    bull_patterns, bear_patterns = detect_patterns(closed_df)
+    if bull_patterns:
+      bull_score += 2.5 * len(bull_patterns)
+      reasons_up.extend(bull_patterns)
+    if bear_patterns:
+      bear_score += 2.5 * len(bear_patterns)
+      reasons_down.extend(bear_patterns)
 
+    tf_label = '10 мин' if tf_code == '10min_custom' else tf_code
+    total_score = bull_score + bear_score
 
-@bot.message_handler(func=lambda m: m.text in TIMEFRAMES)
-def get_signal(message):
-  pair = user_pair.get(message.chat.id)
-  if not pair:
-    return start(message)
-  bot.send_message(message.chat.id, f'⏳ Аналізую {pair} ({message.text})...')
-  result = analyze_market(pair, TIMEFRAMES[message.text])
-  bot.send_message(message.chat.id, result)
+    if total_score == 0 or abs(bull_score - bear_score) < 0.2:
+      return (
+          f'📊 **Анализ {symbol} ({tf_label})**\n\n'
+          f'⚖️ **НЕТ СИГНАЛА (Флэт)**\n'
+          f'Рынок замер в абсолютном равновесии. Попробуйте через пару минут или выберите другую пару.'
+      )
 
+    if bull_score > bear_score:
+      direction = '⬆️ ВВЕРХ'
+      emoji = '🟢'
+      ratio = bull_score / total_score
+      active_reasons = reasons_up if reasons_up else ['Общий бычий импульс']
+    else:
+      direction = '⬇️ ВНИЗ'
+      emoji = '🔴'
+      ratio = bear_score / total_score
+      active_reasons = reasons_down if reasons_down else ['Общий медвежий импульс']
 
-if __name__ == '__main__':
-  threading.Thread(target=run_web, daemon=True).start()
-  bot.polling(none_stop=True)
+    confidence = int(50 + (ratio * 48))
