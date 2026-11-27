@@ -234,7 +234,7 @@ def analyze_market(symbol, tf_code):
 
 
 
-   response = requests.get(url, params=params).json()
+  response = requests.get(url, params=params).json()
  
 
   if 'values' not in response:
