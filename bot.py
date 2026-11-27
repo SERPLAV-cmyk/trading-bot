@@ -7,7 +7,7 @@ import requests
 import telebot
 from telebot import types
 
-TG_TOKEN = '9041060500:AAFL1S0-OpoU8xEzWlR0Tg7siT2qZ3ov03Q'.strip()
+TG_TOKEN = '9041060500:AAHWzmdCd3z-k9hAzHuyfigwGmNiHmmxCxc'.strip()
 TD_API_KEY = '990caaa3ded14a8a8e705f879929f386'.strip()
 
 bot = telebot.TeleBot(TG_TOKEN)
@@ -59,42 +59,35 @@ TIMEFRAMES = {'5 мин': '5min', '10 мин': '10min_custom', '15 мин': '15m
 user_pair = {}
 
 
-# --- РАСЧЕТ ИНДИКАТОРОВ ---
 def add_indicators(df):
   close = df['close']
   high = df['high']
   low = df['low']
 
-  # 1. RSI (14)
   delta = close.diff()
   gain = delta.where(delta > 0, 0.0).ewm(alpha=1 / 14, adjust=False).mean()
   loss = (-delta.where(delta < 0, 0.0)).ewm(alpha=1 / 14, adjust=False).mean()
   df['RSI'] = 100 - (100 / (1 + (gain / loss)))
 
-  # 2. EMA (9, 21, 50)
   df['EMA9'] = close.ewm(span=9, adjust=False).mean()
   df['EMA21'] = close.ewm(span=21, adjust=False).mean()
   df['EMA50'] = close.ewm(span=50, adjust=False).mean()
 
-  # 3. MACD (12, 26, 9)
   ema12 = close.ewm(span=12, adjust=False).mean()
   ema26 = close.ewm(span=26, adjust=False).mean()
   df['MACD'] = ema12 - ema26
   df['MACD_SIGNAL'] = df['MACD'].ewm(span=9, adjust=False).mean()
 
-  # 4. Bollinger Bands (20, 2)
   sma20 = close.rolling(window=20).mean()
   std20 = close.rolling(window=20).std()
   df['BB_UPPER'] = sma20 + (std20 * 2)
   df['BB_LOWER'] = sma20 - (std20 * 2)
 
-  # 5. Stochastic (14, 3)
   low14 = low.rolling(window=14).min()
   high14 = high.rolling(window=14).max()
   df['STOCH_K'] = 100 * ((close - low14) / (high14 - low14 + 1e-9))
   df['STOCH_D'] = df['STOCH_K'].rolling(window=3).mean()
 
-  # 6. CCI (20)
   tp = (high + low + close) / 3
   sma_tp = tp.rolling(window=20).mean()
   mad = tp.rolling(window=20).apply(lambda x: np.abs(x - x.mean()).mean())
@@ -103,7 +96,6 @@ def add_indicators(df):
   return df
 
 
-# --- ПОИСК СВЕЧНЫХ ПАТТЕРНОВ ---
 def detect_patterns(df):
   bullish = []
   bearish = []
@@ -231,133 +223,149 @@ def detect_patterns(df):
   return list(set(bullish)), list(set(bearish))
 
 
-# --- КОМПЛЕКСНЫЙ АНАЛИЗ РЫНКА ---
 def analyze_market(symbol, tf_code):
   api_interval = '5min' if tf_code == '10min_custom' else tf_code
   output_size = 120 if tf_code == '10min_custom' else 100
   url = f'https://twelvedata.com{symbol}&interval={api_interval}&outputsize={output_size}&apikey={TD_API_KEY}'
 
-  try:
-    response = requests.get(url).json()
+  response = requests.get(url).json()
 
-    if 'values' not in response:
-      err_msg = response.get('message', 'Неизвестная ошибка API')
-      if 'API credits' in err_msg:
-        return '⏳ Слишком много запросов в минуту (лимит 8/мин). Подождите 30 секунд и нажмите снова.'
-      return f'⚠️ Ошибка получения данных: {err_msg}'
+  if 'values' not in response:
+    err_msg = response.get('message', 'Неизвестная ошибка API')
+    if 'API credits' in err_msg:
+      return '⏳ Слишком много запросов в минуту (лимит 8/мин). Подождите 30 секунд и нажмите снова.'
+    return f'⚠️ Ошибка получения данных: {err_msg}'
 
-    df = pd.DataFrame(response['values'])
-    df = df.iloc[::-1].reset_index(drop=True)
-    df['datetime'] = pd.to_datetime(df['datetime'])
-    for col in ['open', 'high', 'low', 'close']:
-      df[col] = df[col].astype(float)
+  df = pd.DataFrame(response['values'])
+  df = df.iloc[::-1].reset_index(drop=True)
+  df['datetime'] = pd.to_datetime(df['datetime'])
+  for col in ['open', 'high', 'low', 'close']:
+    df[col] = df[col].astype(float)
 
-    if tf_code == '10min_custom':
-      df.set_index('datetime', inplace=True)
-      df = (
-          df.resample('10min')
-          .agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'})
-          .dropna()
-          .reset_index()
-      )
+  if tf_code == '10min_custom':
+    df.set_index('datetime', inplace=True)
+    df = (
+        df.resample('10min')
+        .agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'})
+        .dropna()
+        .reset_index()
+    )
 
-    df = add_indicators(df)
+  df = add_indicators(df)
 
-    closed_df = df.iloc[:-1]
-    row = closed_df.iloc[-1]
-    prev_row = closed_df.iloc[-2]
+  closed_df = df.iloc[:-1]
+  row = closed_df.iloc[-1]
+  prev_row = closed_df.iloc[-2]
 
-    bull_score = 0
-    bear_score = 0
-    reasons_up = []
-    reasons_down = []
+  bull_score = 0
+  bear_score = 0
+  reasons_up = []
+  reasons_down = []
 
-    if row['RSI'] < 35:
-      bull_score += 2.5
-      reasons_up.append(f"RSI перепродан ({row['RSI']:.1f})")
-    elif row['RSI'] > 65:
-      bear_score += 2.5
-      reasons_down.append(f"RSI перекуплен ({row['RSI']:.1f})")
-    elif row['RSI'] < 50:
-      bull_score += 0.5
-    else:
-      bear_score += 0.5
+  if row['RSI'] < 35:
+    bull_score += 2.5
+    reasons_up.append(f"RSI перепродан ({row['RSI']:.1f})")
+  elif row['RSI'] > 65:
+    bear_score += 2.5
+    reasons_down.append(f"RSI перекуплен ({row['RSI']:.1f})")
+  elif row['RSI'] < 50:
+    bull_score += 0.5
+  else:
+    bear_score += 0.5
 
-    if row['EMA9'] > row['EMA21']:
-      bull_score += 1.5
-      reasons_up.append('EMA 9/21 Вверх')
-    else:
-      bear_score += 1.5
-      reasons_down.append('EMA 9/21 Вниз')
+  if row['EMA9'] > row['EMA21']:
+    bull_score += 1.5
+    reasons_up.append('EMA 9/21 Вверх')
+  else:
+    bear_score += 1.5
+    reasons_down.append('EMA 9/21 Вниз')
 
-    if row['close'] > row['EMA50']:
+  if row['close'] > row['EMA50']:
+    bull_score += 1.0
+  else:
+    bear_score += 1.0
+
+  if row['MACD'] > row['MACD_SIGNAL']:
+    bull_score += 1.5
+    if prev_row['MACD'] <= prev_row['MACD_SIGNAL']:
       bull_score += 1.0
-    else:
+      reasons_up.append('Пересечение MACD Вверх')
+  else:
+    bear_score += 1.5
+    if prev_row['MACD'] >= prev_row['MACD_SIGNAL']:
       bear_score += 1.0
+      reasons_down.append('Пересечение MACD Вниз')
 
-    if row['MACD'] > row['MACD_SIGNAL']:
-      bull_score += 1.5
-      if prev_row['MACD'] <= prev_row['MACD_SIGNAL']:
-        bull_score += 1.0
-        reasons_up.append('Пересечение MACD Вверх')
-    else:
-      bear_score += 1.5
-      if prev_row['MACD'] >= prev_row['MACD_SIGNAL']:
-        bear_score += 1.0
-        reasons_down.append('Пересечение MACD Вниз')
+  if row['close'] <= row['BB_LOWER']:
+    bull_score += 2.5
+    reasons_up.append('Отбой от нижней границы BB')
+  elif row['close'] >= row['BB_UPPER']:
+    bear_score += 2.5
+    reasons_down.append('Отбой от верхней границы BB')
 
-    if row['close'] <= row['BB_LOWER']:
-      bull_score += 2.5
-      reasons_up.append('Отбой от нижней границы BB')
-    elif row['close'] >= row['BB_UPPER']:
-      bear_score += 2.5
-      reasons_down.append('Отбой от верхней границы BB')
+  if row['STOCH_K'] < 25 and row['STOCH_K'] > row['STOCH_D']:
+    bull_score += 2.0
+    reasons_up.append('Stochastic разворот вверх')
+  elif row['STOCH_K'] > 75 and row['STOCH_K'] < row['STOCH_D']:
+    bear_score += 2.0
+    reasons_down.append('Stochastic разворот вниз')
+  elif row['STOCH_K'] < 50:
+    bull_score += 0.5
+  else:
+    bear_score += 0.5
 
-    if row['STOCH_K'] < 25 and row['STOCH_K'] > row['STOCH_D']:
-      bull_score += 2.0
-      reasons_up.append('Stochastic разворот вверх')
-    elif row['STOCH_K'] > 75 and row['STOCH_K'] < row['STOCH_D']:
-      bear_score += 2.0
-      reasons_down.append('Stochastic разворот вниз')
-    elif row['STOCH_K'] < 50:
-      bull_score += 0.5
-    else:
-      bear_score += 0.5
+  if row['CCI'] < -100:
+    bull_score += 1.5
+    reasons_up.append('CCI в зоне покупок')
+  elif row['CCI'] > 100:
+    bear_score += 1.5
+    reasons_down.append('CCI в зоне продаж')
 
-    if row['CCI'] < -100:
-      bull_score += 1.5
-      reasons_up.append('CCI в зоне покупок')
-    elif row['CCI'] > 100:
-      bear_score += 1.5
-      reasons_down.append('CCI в зоне продаж')
+  bull_patterns, bear_patterns = detect_patterns(closed_df)
+  if bull_patterns:
+    bull_score += 2.5 * len(bull_patterns)
+    reasons_up.extend(bull_patterns)
+  if bear_patterns:
+    bear_score += 2.5 * len(bear_patterns)
+    reasons_down.extend(bear_patterns)
 
-    bull_patterns, bear_patterns = detect_patterns(closed_df)
-    if bull_patterns:
-      bull_score += 2.5 * len(bull_patterns)
-      reasons_up.extend(bull_patterns)
-    if bear_patterns:
-      bear_score += 2.5 * len(bear_patterns)
-      reasons_down.extend(bear_patterns)
+  tf_label = '10 мин' if tf_code == '10min_custom' else tf_code
+  total_score = bull_score + bear_score
 
-    tf_label = '10 мин' if tf_code == '10min_custom' else tf_code
-    total_score = bull_score + bear_score
+  if total_score == 0 or abs(bull_score - bear_score) < 0.2:
+    return (
+        f'📊 **Анализ {symbol} ({tf_label})**\n\n'
+        f'⚖️ **НЕТ СИГНАЛА (Флэт)**\n'
+        f'Рынок замер в абсолютном равновесии. Попробуйте через пару минут или выберите другую пару.'
+    )
 
-    if total_score == 0 or abs(bull_score - bear_score) < 0.2:
-      return (
-          f'📊 **Анализ {symbol} ({tf_label})**\n\n'
-          f'⚖️ **НЕТ СИГНАЛА (Флэт)**\n'
-          f'Рынок замер в абсолютном равновесии. Попробуйте через пару минут или выберите другую пару.'
-      )
+  if bull_score > bear_score:
+    direction = '⬆️ ВВЕРХ'
+    emoji = '🟢'
+    ratio = bull_score / total_score
+    active_reasons = reasons_up if reasons_up else ['Общий бычий импульс']
+  else:
+    direction = '⬇️ ВНИЗ'
+    emoji = '🔴'
+    ratio = bear_score / total_score
+    active_reasons = reasons_down if reasons_down else ['Общий медвежий импульс']
 
-    if bull_score > bear_score:
-      direction = '⬆️ ВВЕРХ'
-      emoji = '🟢'
-      ratio = bull_score / total_score
-      active_reasons = reasons_up if reasons_up else ['Общий бычий импульс']
-    else:
-      direction = '⬇️ ВНИЗ'
-      emoji = '🔴'
-      ratio = bear_score / total_score
-      active_reasons = reasons_down if reasons_down else ['Общий медвежий импульс']
+  confidence = int(50 + (ratio * 48))
+  confidence = max(62, min(96, confidence))
 
-    confidence = int(50 + (ratio * 48))
+  if confidence >= 90:
+    stars = '⭐⭐⭐⭐⭐ (Максимальный)'
+  elif confidence >= 83:
+    stars = '⭐⭐⭐⭐ (Сильный)'
+  elif confidence >= 75:
+    stars = '⭐⭐⭐ (Уверенный)'
+  elif confidence >= 68:
+    stars = '⭐⭐ (Средний)'
+  else:
+    stars = '⭐ (Слабый импульс)'
+
+  reasons_text = ', '.join(active_reasons[:4])
+
+  msg = (
+      f'📊 **Пара:** {symbol} | **Время:** {tf_label}\n'
+      f'━━━━━━━━━━━━━━━━━━\n'
