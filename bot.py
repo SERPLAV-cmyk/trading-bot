@@ -7,7 +7,7 @@ import requests
 import telebot
 from telebot import types
 
-TG_TOKEN = '9041060500:AAHWzmdCd3z-k9hAzHuyfigwGmNiHmmxCxc'.strip()
+TG_TOKEN = '9041060500:AAGheHG48-d8Fboqwoo8GHAxDbAEHS5FCeU'.strip()
 TD_API_KEY = '990caaa3ded14a8a8e705f879929f386'.strip()
 
 bot = telebot.TeleBot(TG_TOKEN)
@@ -226,9 +226,16 @@ def detect_patterns(df):
 def analyze_market(symbol, tf_code):
   api_interval = '5min' if tf_code == '10min_custom' else tf_code
   output_size = 120 if tf_code == '10min_custom' else 100
-  url = f'https://twelvedata.com{symbol}&interval={api_interval}&outputsize={output_size}&apikey={TD_API_KEY}'
+          url = 'https://' + '.'.join(['api', 'twelvedata', 'com']) + '/time_series'
+ 
 
-  response = requests.get(url).json()
+  params = {'symbol': symbol, 'interval': api_interval, 'outputsize': output_size, 'apikey': TD_API_KEY}
+
+
+
+
+   response = requests.get(url, params=params).json()
+ 
 
   if 'values' not in response:
     err_msg = response.get('message', 'Неизвестная ошибка API')
@@ -249,7 +256,7 @@ def analyze_market(symbol, tf_code):
         .agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'})
         .dropna()
         .reset_index()
-    )
+    
 
   df = add_indicators(df)
 
@@ -366,6 +373,13 @@ def analyze_market(symbol, tf_code):
 
   reasons_text = ', '.join(active_reasons[:4])
 
-  msg = (
-      f'📊 **Пара:** {symbol} | **Время:** {tf_label}\n'
-      f'━━━━━━━━━━━━━━━━━━\n'
+  msg = f'📊 **Пара:** {symbol} | **Время:** {tf_label}\n'
+  msg += '------------------\n'
+  msg += f'{emoji} **СИГНАЛ: {direction}**\n'
+  msg += f'🎯 **Вероятность успеха:** {confidence}%\n'
+  msg += f'🌟 **Сила сигнала:** {stars}\n'
+  msg += '------------------\n'
+  msg += f'📈 **RSI:** {row["RSI"]:.1f} | **Stoch:** {row["STOCH_K"]:.0f}\n'
+  msg += f'🔍 **Факторы:** {reasons_text}'
+  return msg 
+      
