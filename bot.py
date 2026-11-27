@@ -6,8 +6,8 @@ import requests
 import telebot
 from telebot import types
 
-TG_TOKEN = os.environ.get('TG_TOKEN')
-TD_API_KEY = os.environ.get('TD_API_KEY')
+TG_TOKEN = os.environ.get('9041060500:AAH2-V8Xs7D4pbvMpJ1IzR3IG3z9uqK5mXw')
+TD_API_KEY = os.environ.get('990caaa3ded14a8a8e705f879929f386')
 
 
 bot = telebot.TeleBot(TG_TOKEN)
