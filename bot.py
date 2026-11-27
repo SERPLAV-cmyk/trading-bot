@@ -226,7 +226,7 @@ def detect_patterns(df):
 def analyze_market(symbol, tf_code):
   api_interval = '5min' if tf_code == '10min_custom' else tf_code
   output_size = 120 if tf_code == '10min_custom' else 100
-          url = 'https://' + '.'.join(['api', 'twelvedata', 'com']) + '/time_series'
+  url = 'https://' + '.'.join(['api', 'twelvedata', 'com']) + '/time_series'
  
 
   params = {'symbol': symbol, 'interval': api_interval, 'outputsize': output_size, 'apikey': TD_API_KEY}
