@@ -251,11 +251,7 @@ def analyze_market(symbol, tf_code):
 
   if tf_code == '10min_custom':
     df.set_index('datetime', inplace=True)
-    df = (
-        df.resample('10min')
-        .agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'})
-        .dropna()
-        .reset_index()
+    df = df.resample('10min').agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'}).dropna().reset_index()
     
 
   df = add_indicators(df)
