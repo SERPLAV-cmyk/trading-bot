@@ -379,3 +379,67 @@ def analyze_market(symbol, tf_code):
   msg += f'🔍 **Факторы:** {reasons_text}'
   return msg 
       
+@bot.message_handler(commands=['start'])
+def start(message):
+  markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
+  markup.add(*[types.KeyboardButton(p) for p in PAIRS])
+  bot.send_message(
+      message.chat.id,
+      '👋 **Добро пожаловать!**\nВыберите валютную пару для анализа (реальный рынок, без OTC):',
+      parse_mode='Markdown',
+      reply_markup=markup,
+  )
+
+
+@bot.message_handler(func=lambda m: m.text in PAIRS)
+def choose_tf(message):
+  user_pair[message.chat.id] = message.text
+  markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
+  markup.add(
+      types.KeyboardButton('5 мин'),
+      types.KeyboardButton('10 мин'),
+      types.KeyboardButton('15 мин'),
+      types.KeyboardButton('⬅️ Все пары'),
+  )
+  bot.send_message(
+      message.chat.id,
+      f'Выбрана пара **{message.text}**.\nВыберите время экспирации:',
+      parse_mode='Markdown',
+      reply_markup=markup,
+  )
+
+
+@bot.message_handler(func=lambda m: m.text == '⬅️ Все пары')
+def go_back(message):
+  start(message)
+
+
+@bot.message_handler(func=lambda m: m.text in TIMEFRAMES)
+def get_signal(message):
+  pair = user_pair.get(message.chat.id)
+  if not pair:
+    return start(message)
+  bot.send_message(
+      message.chat.id, f'⏳ Сканирую {pair} ({message.text}) по 7 индикаторам...'
+  )
+  try:
+    result = analyze_market(pair, TIMEFRAMES[message.text])
+  except Exception as e:
+    result = f'❌ Ошибка анализа: {e}'
+  bot.send_message(message.chat.id, result, parse_mode='Markdown')
+
+
+def run_bot():
+  while True:
+    try:
+      bot.remove_webhook()
+      bot.polling(none_stop=True, interval=1, timeout=20)
+    except Exception as e:
+      print(f'Bot polling error: {e}')
+      import time
+      time.sleep(5)
+
+
+if __name__ == '__main__':
+  threading.Thread(target=run_bot, daemon=True).start()
+  run_web()
