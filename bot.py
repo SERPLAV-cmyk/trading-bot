@@ -392,16 +392,7 @@ def analyze_market(symbol, tf_code):
   msg += f'🔍 **Факторы:** {reasons_text}'
   return msg 
       
-@bot.message_handler(commands=['start'])
-def start(message):
-  markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
-  markup.add(*[types.KeyboardButton(p) for p in PAIRS])
-  bot.send_message(
-      message.chat.id,
-      '👋 **Добро пожаловать!**\nВыберите валютную пару для анализа (реальный рынок, без OTC):',
-      parse_mode='Markdown',
-      reply_markup=markup,
-  )
+
 
 
 @bot.message_handler(func=lambda m: m.text in PAIRS)
