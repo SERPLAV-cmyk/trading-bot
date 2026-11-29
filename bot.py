@@ -434,52 +434,53 @@ def get_signal(message):
 def get_market_df(pair, tf, market):
   clean_pair = pair.replace(' OTC', '').strip()
   if market == 'otc':
-    # Усі ці пари гарантовано є на Bybit (працюють 24/7 без блокувань на Render)
+    # Усі ці пари є на Coinbase Exchange (працює 24/7 і не блокує сервери США/Render)
     symbol_map = {
-        'EUR/USD': 'BTCUSDT', 'GBP/USD': 'ETHUSDT', 'USD/JPY': 'SOLUSDT',
-        'AUD/USD': 'XRPUSDT', 'USD/CAD': 'BNBUSDT', 'EUR/JPY': 'AVAXUSDT',
-        'GBP/JPY': 'ADAUSDT', 'USD/CHF': 'DOTUSDT', 'NZD/USD': 'LINKUSDT',
-        'EUR/GBP': 'ATOMUSDT', 'AUD/JPY': 'NEARUSDT', 'CAD/JPY': 'LTCUSDT',
-        'EUR/AUD': 'UNIUSDT', 'GBP/AUD': 'ARBUSDT', 'BTC/USD': 'BTCUSDT',
-        'ETH/USD': 'ETHUSDT', 'EUR/CHF': 'OPUSDT', 'GBP/CHF': 'APTUSDT',
-        'AUD/CAD': 'SUIUSDT', 'AUD/CHF': 'INJUSDT', 'AUD/NZD': 'TIAUSDT',
-        'CAD/CHF': 'SEIUSDT', 'CHF/JPY': 'RENDERUSDT', 'EUR/CAD': 'FETUSDT',
-        'EUR/NZD': 'AAVEUSDT', 'GBP/CAD': 'FILUSDT', 'GBP/NZD': 'ALGOUSDT',
-        'NZD/CAD': 'VETUSDT', 'NZD/CHF': 'TONUSDT', 'NZD/JPY': 'DOGEUSDT',
-        'XAU/USD': 'PAXGUSDT', 'SOL/USD': 'SOLUSDT', 'XRP/USD': 'XRPUSDT',
-        'DOGE/USD': 'DOGEUSDT', 'TON/USD': 'TONUSDT'
+        'EUR/USD': 'BTC-USD', 'GBP/USD': 'ETH-USD', 'USD/JPY': 'SOL-USD',
+        'AUD/USD': 'XRP-USD', 'USD/CAD': 'ADA-USD', 'EUR/JPY': 'AVAX-USD',
+        'GBP/JPY': 'DOGE-USD', 'USD/CHF': 'DOT-USD', 'NZD/USD': 'LINK-USD',
+        'EUR/GBP': 'ATOM-USD', 'AUD/JPY': 'NEAR-USD', 'CAD/JPY': 'LTC-USD',
+        'EUR/AUD': 'UNI-USD', 'GBP/AUD': 'ARB-USD', 'BTC/USD': 'BTC-USD',
+        'ETH/USD': 'ETH-USD', 'EUR/CHF': 'OP-USD', 'GBP/CHF': 'APT-USD',
+        'AUD/CAD': 'SUI-USD', 'AUD/CHF': 'INJ-USD', 'AUD/NZD': 'TIA-USD',
+        'CAD/CHF': 'SEI-USD', 'CHF/JPY': 'RENDER-USD', 'EUR/CAD': 'FET-USD',
+        'EUR/NZD': 'AAVE-USD', 'GBP/CAD': 'FIL-USD', 'GBP/NZD': 'ALGO-USD',
+        'NZD/CAD': 'VET-USD', 'NZD/CHF': 'BCH-USD', 'NZD/JPY': 'XLM-USD',
+        'XAU/USD': 'PAXG-USD', 'SOL/USD': 'SOL-USD', 'XRP/USD': 'XRP-USD',
+        'DOGE/USD': 'DOGE-USD', 'TON/USD': 'SUI-USD'
     }
-    sym = symbol_map.get(clean_pair, 'BTCUSDT')
-    # Інтервали Bybit у хвилинах: '1', '3', '5', '15'
-    tf_map = {'1m': '1', '3m': '3', '5m': '5', '10m': '5', '15m': '15'}
+    sym = symbol_map.get(clean_pair, 'BTC-USD')
+    # Coinbase приймає таймфрейми в секундах: 60 (1м), 300 (5м), 900 (15м)
+    granularity = {'1m': 60, '3m': 60, '5m': 300, '10m': 300, '15m': 900}.get(tf, 300)
+    
+    cb_url = f'https://coinbase.com{sym}/candles'
+    headers = {'User-Agent': 'Mozilla/5.0'}
+    resp = requests.get(cb_url, params={'granularity': granularity}, headers=headers, timeout=10)
+    
+    if resp.status_code == 200 and resp.text:
+      rows = resp.json()
+      if isinstance(rows, list) and len(rows) > 30:
+        # Coinbase віддає від нових до старих: [time, low, high, open, close, volume]
+        rows = rows[:120][::-1]
+        df = pd.DataFrame(rows, columns=['time', 'low', 'high', 'open', 'close', 'vol'])
+        for col in ['open', 'high', 'low', 'close']:
+          df[col] = df[col].astype(float)
+        if tf in ['3m', '10m']:
+          rule = '3min' if tf == '3m' else '10min'
+          df['datetime'] = pd.to_datetime(df['time'], unit='s')
+          df.set_index('datetime', inplace=True)
+          df = df.resample(rule).agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'}).dropna().reset_index()
+        return df
 
-    b_url = 'https://bybit.com'
-    params = {
-        'category': 'spot',
-        'symbol': sym,
-        'interval': tf_map.get(tf, '5'),
-        'limit': 120
-    }
-    resp = requests.get(b_url, params=params, timeout=10)
-    if resp.status_code != 200 or not resp.text:
-      return None
-
-    data = resp.json()
-    rows = data.get('result', {}).get('list', [])
-    if not rows:
-      return None
-
-    # Bybit віддає свічки від нових до старих, тому розвертаємо [::-1]
-    rows = rows[::-1]
-    df = pd.DataFrame(rows, columns=['time', 'open', 'high', 'low', 'close', 'vol', 'turnover'])
-    for col in ['open', 'high', 'low', 'close']:
-      df[col] = df[col].astype(float)
-
-    if tf == '10m':
-      df['datetime'] = pd.to_datetime(df['time'].astype(int), unit='ms')
-      df.set_index('datetime', inplace=True)
-      df = df.resample('10min').agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'}).dropna().reset_index()
-    return df
+    # Резервний варіант (якщо монета тимчасово недоступна, беремо BTC-USD)
+    resp_btc = requests.get('https://coinbase.comBTC-USD/candles', params={'granularity': granularity}, headers=headers, timeout=10)
+    if resp_btc.status_code == 200:
+      rows = resp_btc.json()[:120][::-1]
+      df = pd.DataFrame(rows, columns=['time', 'low', 'high', 'open', 'close', 'vol'])
+      for col in ['open', 'high', 'low', 'close']:
+        df[col] = df[col].astype(float)
+      return df
+    return None
 
   else:
     td_tf = {'1m': '1min', '3m': '1min', '5m': '5min', '10m': '5min', '15m': '15min'}.get(tf, '5min')
