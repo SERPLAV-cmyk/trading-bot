@@ -434,40 +434,49 @@ def get_signal(message):
 def get_market_df(pair, tf, market):
   clean_pair = pair.replace(' OTC', '').strip()
   if market == 'otc':
-    # Прив'язуємо всі OTC-пари до реальних ліквідних пар на Binance (працюють 24/7 без вихідних)
+    # Усі ці пари гарантовано є на Bybit (працюють 24/7 без блокувань на Render)
     symbol_map = {
-        'EUR/USD': 'EURUSDT', 'GBP/USD': 'BTCUSDT', 'USD/JPY': 'SOLUSDT',
-        'AUD/USD': 'ETHUSDT', 'USD/CAD': 'XRPUSDT', 'EUR/JPY': 'BNBUSDT',
-        'GBP/JPY': 'AVAXUSDT', 'USD/CHF': 'ADAUSDT', 'NZD/USD': 'DOTUSDT',
-        'EUR/GBP': 'LINKUSDT', 'AUD/JPY': 'ATOMUSDT', 'CAD/JPY': 'NEARUSDT',
-        'EUR/AUD': 'LTCUSDT', 'GBP/AUD': 'UNIUSDT', 'BTC/USD': 'BTCUSDT',
-        'ETH/USD': 'ETHUSDT', 'EUR/CHF': 'ARBUSDT', 'GBP/CHF': 'OPUSDT',
-        'AUD/CAD': 'MATICUSDT', 'AUD/CHF': 'APTUSDT', 'AUD/NZD': 'SUIUSDT',
-        'CAD/CHF': 'INJUSDT', 'CHF/JPY': 'TIAUSDT', 'EUR/CAD': 'SEIUSDT',
-        'EUR/NZD': 'RENDERUSDT', 'GBP/CAD': 'FETUSDT', 'GBP/NZD': 'AAVEUSDT',
-        'NZD/CAD': 'FILUSDT', 'NZD/CHF': 'ALGOUSDT', 'NZD/JPY': 'VETUSDT',
+        'EUR/USD': 'BTCUSDT', 'GBP/USD': 'ETHUSDT', 'USD/JPY': 'SOLUSDT',
+        'AUD/USD': 'XRPUSDT', 'USD/CAD': 'BNBUSDT', 'EUR/JPY': 'AVAXUSDT',
+        'GBP/JPY': 'ADAUSDT', 'USD/CHF': 'DOTUSDT', 'NZD/USD': 'LINKUSDT',
+        'EUR/GBP': 'ATOMUSDT', 'AUD/JPY': 'NEARUSDT', 'CAD/JPY': 'LTCUSDT',
+        'EUR/AUD': 'UNIUSDT', 'GBP/AUD': 'ARBUSDT', 'BTC/USD': 'BTCUSDT',
+        'ETH/USD': 'ETHUSDT', 'EUR/CHF': 'OPUSDT', 'GBP/CHF': 'APTUSDT',
+        'AUD/CAD': 'SUIUSDT', 'AUD/CHF': 'INJUSDT', 'AUD/NZD': 'TIAUSDT',
+        'CAD/CHF': 'SEIUSDT', 'CHF/JPY': 'RENDERUSDT', 'EUR/CAD': 'FETUSDT',
+        'EUR/NZD': 'AAVEUSDT', 'GBP/CAD': 'FILUSDT', 'GBP/NZD': 'ALGOUSDT',
+        'NZD/CAD': 'VETUSDT', 'NZD/CHF': 'TONUSDT', 'NZD/JPY': 'DOGEUSDT',
         'XAU/USD': 'PAXGUSDT', 'SOL/USD': 'SOLUSDT', 'XRP/USD': 'XRPUSDT',
         'DOGE/USD': 'DOGEUSDT', 'TON/USD': 'TONUSDT'
     }
     sym = symbol_map.get(clean_pair, 'BTCUSDT')
-    tf_map = {'1m': '1m', '3m': '3m', '5m': '5m', '10m': '5m', '15m': '15m'}
-    
-    # Використовуємо data-api.binance.vision — працює без ключів і без блокувань на Render
-    b_url = 'https://binance.vision'
-    r = requests.get(b_url, params={'symbol': sym, 'interval': tf_map.get(tf, '5m'), 'limit': 120}, timeout=10).json()
-    
-    if not isinstance(r, list) or len(r) == 0:
+    # Інтервали Bybit у хвилинах: '1', '3', '5', '15'
+    tf_map = {'1m': '1', '3m': '3', '5m': '5', '10m': '5', '15m': '15'}
+
+    b_url = 'https://bybit.com'
+    params = {
+        'category': 'spot',
+        'symbol': sym,
+        'interval': tf_map.get(tf, '5'),
+        'limit': 120
+    }
+    resp = requests.get(b_url, params=params, timeout=10)
+    if resp.status_code != 200 or not resp.text:
       return None
-      
-    df = pd.DataFrame(r, columns=[
-        'time', 'open', 'high', 'low', 'close', 'vol',
-        'close_time', 'qav', 'trades', 'taker_base', 'taker_quote', 'ignore'
-    ])
+
+    data = resp.json()
+    rows = data.get('result', {}).get('list', [])
+    if not rows:
+      return None
+
+    # Bybit віддає свічки від нових до старих, тому розвертаємо [::-1]
+    rows = rows[::-1]
+    df = pd.DataFrame(rows, columns=['time', 'open', 'high', 'low', 'close', 'vol', 'turnover'])
     for col in ['open', 'high', 'low', 'close']:
       df[col] = df[col].astype(float)
-      
+
     if tf == '10m':
-      df['datetime'] = pd.to_datetime(df['time'], unit='ms')
+      df['datetime'] = pd.to_datetime(df['time'].astype(int), unit='ms')
       df.set_index('datetime', inplace=True)
       df = df.resample('10min').agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'}).dropna().reset_index()
     return df
@@ -475,7 +484,10 @@ def get_market_df(pair, tf, market):
   else:
     td_tf = {'1m': '1min', '3m': '1min', '5m': '5min', '10m': '5min', '15m': '15min'}.get(tf, '5min')
     t_url = 'https://' + '.'.join(['api', 'twelvedata', 'com']) + '/time_series'
-    r = requests.get(t_url, params={'symbol': clean_pair, 'interval': td_tf, 'outputsize': 120, 'apikey': TD_API_KEY}, timeout=10).json()
+    resp = requests.get(t_url, params={'symbol': clean_pair, 'interval': td_tf, 'outputsize': 120, 'apikey': TD_API_KEY}, timeout=10)
+    if resp.status_code != 200 or not resp.text:
+      return None
+    r = resp.json()
     if 'values' not in r:
       return None
     df = pd.DataFrame(r['values']).iloc[::-1].reset_index(drop=True)
