@@ -434,36 +434,42 @@ def get_signal(message):
 def get_market_df(pair, tf, market):
   clean_pair = pair.replace(' OTC', '').strip()
   if market == 'otc':
+    # Прив'язуємо всі OTC-пари до реальних ліквідних пар на Binance (працюють 24/7 без вихідних)
     symbol_map = {
-        'EUR/USD': 'EURUSD', 'GBP/USD': 'GBPUSD', 'USD/JPY': 'SOLUSD',
-        'AUD/USD': 'AUDUSD', 'USD/CAD': 'XRPUSD', 'EUR/JPY': 'ETHUSD',
-        'GBP/JPY': 'AVAXUSD', 'USD/CHF': 'ADAUSD', 'NZD/USD': 'DOTUSD',
-        'EUR/GBP': 'EURGBP', 'AUD/JPY': 'LINKUSD', 'CAD/JPY': 'ATOMUSD',
-        'EUR/AUD': 'LTCUSD', 'GBP/AUD': 'UNIUSD', 'BTC/USD': 'XBTUSD',
-        'ETH/USD': 'ETHUSD', 'EUR/CHF': 'EURCHF', 'GBP/CHF': 'GBPCHF',
-        'AUD/CAD': 'AUDCAD', 'AUD/CHF': 'AUDCHF', 'AUD/NZD': 'AUDNZD',
-        'CAD/CHF': 'CADCHF', 'CHF/JPY': 'CHFJPY', 'EUR/CAD': 'EURCAD',
-        'EUR/NZD': 'EURNZD', 'GBP/CAD': 'GBPCAD', 'GBP/NZD': 'GBPNZD',
-        'NZD/CAD': 'NZDCAD', 'NZD/CHF': 'NZDCHF', 'NZD/JPY': 'NZDJPY',
-        'XAU/USD': 'PAXGUSD', 'SOL/USD': 'SOLUSD', 'XRP/USD': 'XRPUSD',
-        'DOGE/USD': 'DOGEUSD', 'TON/USD': 'TONUSD'
+        'EUR/USD': 'EURUSDT', 'GBP/USD': 'BTCUSDT', 'USD/JPY': 'SOLUSDT',
+        'AUD/USD': 'ETHUSDT', 'USD/CAD': 'XRPUSDT', 'EUR/JPY': 'BNBUSDT',
+        'GBP/JPY': 'AVAXUSDT', 'USD/CHF': 'ADAUSDT', 'NZD/USD': 'DOTUSDT',
+        'EUR/GBP': 'LINKUSDT', 'AUD/JPY': 'ATOMUSDT', 'CAD/JPY': 'NEARUSDT',
+        'EUR/AUD': 'LTCUSDT', 'GBP/AUD': 'UNIUSDT', 'BTC/USD': 'BTCUSDT',
+        'ETH/USD': 'ETHUSDT', 'EUR/CHF': 'ARBUSDT', 'GBP/CHF': 'OPUSDT',
+        'AUD/CAD': 'MATICUSDT', 'AUD/CHF': 'APTUSDT', 'AUD/NZD': 'SUIUSDT',
+        'CAD/CHF': 'INJUSDT', 'CHF/JPY': 'TIAUSDT', 'EUR/CAD': 'SEIUSDT',
+        'EUR/NZD': 'RENDERUSDT', 'GBP/CAD': 'FETUSDT', 'GBP/NZD': 'AAVEUSDT',
+        'NZD/CAD': 'FILUSDT', 'NZD/CHF': 'ALGOUSDT', 'NZD/JPY': 'VETUSDT',
+        'XAU/USD': 'PAXGUSDT', 'SOL/USD': 'SOLUSDT', 'XRP/USD': 'XRPUSDT',
+        'DOGE/USD': 'DOGEUSDT', 'TON/USD': 'TONUSDT'
     }
-    sym = symbol_map.get(clean_pair, 'XBTUSD')
-    tf_map = {'1m': 1, '3m': 1, '5m': 5, '10m': 5, '15m': 15}
-    k_url = 'https://' + '.'.join(['api', 'kraken', 'com']) + '/0/public/OHLC'
-    r = requests.get(k_url, params={'pair': sym, 'interval': tf_map.get(tf, 1)}, timeout=10).json()
-    if r.get('error'):
+    sym = symbol_map.get(clean_pair, 'BTCUSDT')
+    tf_map = {'1m': '1m', '3m': '3m', '5m': '5m', '10m': '5m', '15m': '15m'}
+    
+    # Використовуємо data-api.binance.vision — працює без ключів і без блокувань на Render
+    b_url = 'https://binance.vision'
+    r = requests.get(b_url, params={'symbol': sym, 'interval': tf_map.get(tf, '5m'), 'limit': 120}, timeout=10).json()
+    
+    if not isinstance(r, list) or len(r) == 0:
       return None
-    res_key = [k for k in r['result'].keys() if k != 'last'][0]
-    rows = r['result'][res_key][-120:]
-    df = pd.DataFrame(rows, columns=['time', 'open', 'high', 'low', 'close', 'vwap', 'vol', 'count'])
+      
+    df = pd.DataFrame(r, columns=[
+        'time', 'open', 'high', 'low', 'close', 'vol',
+        'close_time', 'qav', 'trades', 'taker_base', 'taker_quote', 'ignore'
+    ])
     for col in ['open', 'high', 'low', 'close']:
       df[col] = df[col].astype(float)
-    if tf in ['3m', '10m']:
-      rule = '3min' if tf == '3m' else '10min'
-      df['datetime'] = pd.to_datetime(df['time'], unit='s')
+      
+    if tf == '10m':
+      df['datetime'] = pd.to_datetime(df['time'], unit='ms')
       df.set_index('datetime', inplace=True)
-      df = df.resample(rule).agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'}).dropna().reset_index()
+      df = df.resample('10min').agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'}).dropna().reset_index()
     return df
 
   else:
@@ -481,6 +487,7 @@ def get_market_df(pair, tf, market):
       df.set_index('datetime', inplace=True)
       df = df.resample(rule).agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'}).dropna().reset_index()
     return df
+
 
 
 @app.route('/api/analyze', methods=['POST'])
