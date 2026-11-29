@@ -433,13 +433,20 @@ def get_signal(message):
   bot.send_message(message.chat.id, result, parse_mode='Markdown')
 def get_market_df(pair, tf, market):
   clean_pair = pair.replace(' OTC', '').strip()
-    if market == 'otc':
+  if market == 'otc':
     symbol_map = {
         'EUR/USD': 'EURUSD', 'GBP/USD': 'GBPUSD', 'USD/JPY': 'SOLUSD',
         'AUD/USD': 'AUDUSD', 'USD/CAD': 'XRPUSD', 'EUR/JPY': 'ETHUSD',
         'GBP/JPY': 'AVAXUSD', 'USD/CHF': 'ADAUSD', 'NZD/USD': 'DOTUSD',
         'EUR/GBP': 'EURGBP', 'AUD/JPY': 'LINKUSD', 'CAD/JPY': 'ATOMUSD',
-        'EUR/AUD': 'LTCUSD', 'GBP/AUD': 'UNIUSD', 'BTC/USD': 'XBTUSD', 'ETH/USD': 'ETHUSD'
+        'EUR/AUD': 'LTCUSD', 'GBP/AUD': 'UNIUSD', 'BTC/USD': 'XBTUSD',
+        'ETH/USD': 'ETHUSD', 'EUR/CHF': 'EURCHF', 'GBP/CHF': 'GBPCHF',
+        'AUD/CAD': 'AUDCAD', 'AUD/CHF': 'AUDCHF', 'AUD/NZD': 'AUDNZD',
+        'CAD/CHF': 'CADCHF', 'CHF/JPY': 'CHFJPY', 'EUR/CAD': 'EURCAD',
+        'EUR/NZD': 'EURNZD', 'GBP/CAD': 'GBPCAD', 'GBP/NZD': 'GBPNZD',
+        'NZD/CAD': 'NZDCAD', 'NZD/CHF': 'NZDCHF', 'NZD/JPY': 'NZDJPY',
+        'XAU/USD': 'PAXGUSD', 'SOL/USD': 'SOLUSD', 'XRP/USD': 'XRPUSD',
+        'DOGE/USD': 'DOGEUSD', 'TON/USD': 'TONUSD'
     }
     sym = symbol_map.get(clean_pair, 'XBTUSD')
     tf_map = {'1m': 1, '3m': 1, '5m': 5, '10m': 5, '15m': 15}
@@ -447,7 +454,7 @@ def get_market_df(pair, tf, market):
     r = requests.get(k_url, params={'pair': sym, 'interval': tf_map.get(tf, 1)}, timeout=10).json()
     if r.get('error'):
       return None
-    res_key = [k for k in r['result'].keys() if k != 'last']
+    res_key = [k for k in r['result'].keys() if k != 'last'][0]
     rows = r['result'][res_key][-120:]
     df = pd.DataFrame(rows, columns=['time', 'open', 'high', 'low', 'close', 'vwap', 'vol', 'count'])
     for col in ['open', 'high', 'low', 'close']:
