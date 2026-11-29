@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AI Trading Terminal</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: #0b0e14; color: #ffffff; padding: 16px; min-height: 100vh; }
+    .header { text-align: center; margin-bottom: 18px; }
+    .header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; }
+    .header p { font-size: 12px; color: #848e9c; margin-top: 4px; }
+    .tabs { display: flex; background: #161a25; border-radius: 12px; padding: 4px; margin-bottom: 16px; border: 1px solid #232936; }
+    .tab { flex: 1; text-align: center; padding: 10px; border-radius: 9px; font-size: 14px; font-weight: 600; color: #848e9c; cursor: pointer; transition: 0.2s; }
+    .tab.active { background: #2962ff; color: #ffffff; box-shadow: 0 4px 12px rgba(41, 98, 255, 0.3); }
+    .card { background: #161a25; border-radius: 16px; padding: 16px; margin-bottom: 14px; border: 1px solid #232936; }
+    .label { font-size: 12px; color: #848e9c; margin-bottom: 8px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+    select { width: 100%; background: #0b0e14; color: #fff; border: 1px solid #2b313f; padding: 12px; border-radius: 10px; font-size: 16px; font-weight: 600; outline: none; }
+    .tf-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+    .tf-btn { background: #0b0e14; border: 1px solid #2b313f; color: #b2b5be; padding: 10px 4px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; transition: 0.2s; }
+    .tf-btn.active { background: #2962ff; border-color: #2962ff; color: #fff; }
+    .scan-btn { width: 100%; background: linear-gradient(135deg, #2962ff, #0039cb); color: #fff; border: none; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 20px rgba(41, 98, 255, 0.35); transition: 0.2s; }
+    .scan-btn:active { transform: scale(0.98); }
+    .scan-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .result-box { display: none; text-align: center; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .signal-dir { font-size: 32px; font-weight: 800; margin: 10px 0; }
+    .up { color: #00e676; text-shadow: 0 0 20px rgba(0, 230, 118, 0.3); }
+    .down { color: #ff1744; text-shadow: 0 0 20px rgba(255, 23, 68, 0.3); }
+    .flat { color: #ffab00; }
+    .conf-bar { background: #0b0e14; height: 10px; border-radius: 5px; overflow: hidden; margin: 12px 0; }
+    .conf-fill { height: 100%; background: #00e676; transition: width 0.5s ease; }
+    .stats-row { display: flex; justify-content: space-between; font-size: 14px; margin: 8px 0; padding-bottom: 8px; border-bottom: 1px solid #232936; }
+    .factors { font-size: 12px; color: #b2b5be; text-align: left; margin-top: 10px; line-height: 1.5; }
+    .loader { display: none; text-align: center; padding: 20px; color: #848e9c; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>⚡ AI SIGNAL TERMINAL</h1>
+    <p>Анализ 10 индикаторов и свечных паттернов</p>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-otc" onclick="setMarket('otc')">🔥 OTC (24/7)</div>
+    <div class="tab" id="tab-forex" onclick="setMarket('forex')">🏦 FOREX</div>
+  </div>
+
+  <div class="card">
+    <span class="label">Выберите валютную пару</span>
+    <select id="pair-select"></select>
+
+    <span class="label" style="margin-top: 14px;">Время экспирации</span>
+    <div class="tf-grid">
+      <div class="tf-btn active" onclick="setTf('1m', this)">1 мин</div>
+      <div class="tf-btn" onclick="setTf('3m', this)">3 мин</div>
+      <div class="tf-btn" onclick="setTf('5m', this)">5 мин</div>
+      <div class="tf-btn" onclick="setTf('10m', this)">10 мин</div>
+      <div class="tf-btn" onclick="setTf('15m', this)">15 мин</div>
+    </div>
+  </div>
+
+  <button class="scan-btn" id="scan-btn" onclick="getSignal()">🔍 ПОЛУЧИТЬ СИГНАЛ</button>
+
+  <div class="loader" id="loader">⏳ Сканирую график по 10 индикаторам...</div>
+
+  <div class="card result-box" id="result-box">
+    <div style="font-size: 13px; color: #848e9c;" id="res-header">EUR/USD OTC • 1 мин</div>
+    <div class="signal-dir" id="res-dir">⬆️ ВВЕРХ</div>
+    <div style="font-size: 18px; font-weight: 700;" id="res-conf">Вероятность: 89%</div>
+    <div class="conf-bar"><div class="conf-fill" id="conf-fill" style="width: 89%;"></div></div>
+    <div class="stats-row">
+      <span style="color: #848e9c;">Сила сигнала:</span>
+      <span id="res-stars">⭐⭐⭐⭐⭐</span>
+    </div>
+    <div class="stats-row">
+      <span style="color: #848e9c;">Индикаторы:</span>
+      <span id="res-ind">RSI: 28 | Stoch: 19</span>
+    </div>
+    <div class="factors" id="res-factors">Факторы: ...</div>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    const pairsData = {
+      otc: [
+        'EUR/USD OTC', 'GBP/USD OTC', 'USD/JPY OTC', 'AUD/USD OTC', 'USD/CAD OTC',
+        'EUR/JPY OTC', 'GBP/JPY OTC', 'USD/CHF OTC', 'NZD/USD OTC', 'EUR/GBP OTC',
+        'AUD/JPY OTC', 'CAD/JPY OTC', 'EUR/AUD OTC', 'GBP/AUD OTC', 'BTC/USD OTC', 'ETH/USD OTC'
+      ],
+      forex: [
+        'EUR/USD', 'GBP/USD', 'USD/JPY', 'USD/CHF', 'AUD/USD', 'USD/CAD', 'NZD/USD',
+        'EUR/GBP', 'EUR/JPY', 'EUR/CHF', 'EUR/AUD', 'GBP/JPY', 'GBP/AUD', 'AUD/JPY'
+      ]
+    };
+
+    let currentMarket = 'otc';
+    let currentTf = '1m';
+
+    function setMarket(type) {
+      currentMarket = type;
+      document.getElementById('tab-otc').classList.toggle('active', type === 'otc');
+      document.getElementById('tab-forex').classList.toggle('active', type === 'forex');
+      const sel = document.getElementById('pair-select');
+      sel.innerHTML = '';
+      pairsData[type].forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        sel.appendChild(opt);
+      });
+    }
+
+    function setTf(tf, el) {
+      currentTf = tf;
+      document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    async function getSignal() {
+      const pair = document.getElementById('pair-select').value;
+      const btn = document.getElementById('scan-btn');
+      const loader = document.getElementById('loader');
+      const resBox = document.getElementById('result-box');
+
+      btn.disabled = true;
+      resBox.style.display = 'none';
+      loader.style.display = 'block';
+
+      try {
+        const resp = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pair: pair, tf: currentTf, market: currentMarket })
+        });
+        const data = await resp.json();
+
+        loader.style.display = 'none';
+        btn.disabled = false;
+
+        if (data.error) {
+          alert(data.error);
+          return;
+        }
+
+        document.getElementById('res-header').textContent = pair + ' • ' + data.tf_label;
+        const dirEl = document.getElementById('res-dir');
+        dirEl.textContent = data.direction;
+        dirEl.className = 'signal-dir ' + data.css_class;
+
+        document.getElementById('res-conf').textContent = 'Вероятность успеха: ' + data.confidence + '%';
+        const fill = document.getElementById('conf-fill');
+        fill.style.width = data.confidence + '%';
+        fill.style.background = data.css_class === 'up' ? '#00e676' : (data.css_class === 'down' ? '#ff1744' : '#ffab00');
+
+        document.getElementById('res-stars').textContent = data.stars;
+        document.getElementById('res-ind').textContent = data.ind_summary;
+        document.getElementById('res-factors').textContent = '🔍 Факторы: ' + data.reasons;
+
+        resBox.style.display = 'block';
+      } catch (e) {
+        loader.style.display = 'none';
+        btn.disabled = false;
+        alert('Ошибка связи с сервером');
+      }
+    }
+
+    setMarket('otc');
+  </script>
+</body>
+</html>
