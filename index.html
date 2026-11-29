@@ -4,37 +4,46 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>AI Trading Terminal</title>
-      <script>document.write('<scr'+'ipt src="https://' + '.'.join(['telegram', 'org']) + '/js/telegram-web-app.js"></scr'+'ipt>');</script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { background: #0b0e14; color: #ffffff; padding: 16px; min-height: 100vh; }
-    .header { text-align: center; margin-bottom: 18px; }
-    .header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; }
+    .header { text-align: center; margin-bottom: 16px; }
+    .header h1 { font-size: 20px; font-weight: 700; }
     .header p { font-size: 12px; color: #848e9c; margin-top: 4px; }
-    .tabs { display: flex; background: #161a25; border-radius: 12px; padding: 4px; margin-bottom: 16px; border: 1px solid #232936; }
-    .tab { flex: 1; text-align: center; padding: 10px; border-radius: 9px; font-size: 14px; font-weight: 600; color: #848e9c; cursor: pointer; transition: 0.2s; }
-    .tab.active { background: #2962ff; color: #ffffff; box-shadow: 0 4px 12px rgba(41, 98, 255, 0.3); }
+    .tabs { display: flex; background: #161a25; border-radius: 12px; padding: 4px; margin-bottom: 14px; border: 1px solid #232936; }
+    .tab { flex: 1; text-align: center; padding: 10px; border-radius: 9px; font-size: 14px; font-weight: 600; color: #848e9c; cursor: pointer; }
+    .tab.active { background: #2962ff; color: #ffffff; }
     .card { background: #161a25; border-radius: 16px; padding: 16px; margin-bottom: 14px; border: 1px solid #232936; }
-    .label { font-size: 12px; color: #848e9c; margin-bottom: 8px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
-    select { width: 100%; background: #0b0e14; color: #fff; border: 1px solid #2b313f; padding: 12px; border-radius: 10px; font-size: 16px; font-weight: 600; outline: none; }
+    .label { font-size: 12px; color: #848e9c; margin-bottom: 8px; display: block; text-transform: uppercase; }
+    select { width: 100%; background: #0b0e14; color: #fff; border: 1px solid #2b313f; padding: 12px; border-radius: 10px; font-size: 16px; font-weight: 600; }
     .tf-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
-    .tf-btn { background: #0b0e14; border: 1px solid #2b313f; color: #b2b5be; padding: 10px 4px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; transition: 0.2s; }
+    .tf-btn { background: #0b0e14; border: 1px solid #2b313f; color: #b2b5be; padding: 10px 4px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
     .tf-btn.active { background: #2962ff; border-color: #2962ff; color: #fff; }
-    .scan-btn { width: 100%; background: linear-gradient(135deg, #2962ff, #0039cb); color: #fff; border: none; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 20px rgba(41, 98, 255, 0.35); transition: 0.2s; }
-    .scan-btn:active { transform: scale(0.98); }
-    .scan-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .result-box { display: none; text-align: center; animation: fadeIn 0.3s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .scan-btn { width: 100%; background: #2962ff; color: #fff; border: none; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .scan-btn:disabled { opacity: 0.6; }
+    .result-box { display: none; text-align: center; }
     .signal-dir { font-size: 32px; font-weight: 800; margin: 10px 0; }
-    .up { color: #00e676; text-shadow: 0 0 20px rgba(0, 230, 118, 0.3); }
-    .down { color: #ff1744; text-shadow: 0 0 20px rgba(255, 23, 68, 0.3); }
-    .flat { color: #ffab00; }
+    .up { color: #00e676; }
+    .down { color: #ff1744; }
     .conf-bar { background: #0b0e14; height: 10px; border-radius: 5px; overflow: hidden; margin: 12px 0; }
-    .conf-fill { height: 100%; background: #00e676; transition: width 0.5s ease; }
+    .conf-fill { height: 100%; background: #00e676; }
     .stats-row { display: flex; justify-content: space-between; font-size: 14px; margin: 8px 0; padding-bottom: 8px; border-bottom: 1px solid #232936; }
     .factors { font-size: 12px; color: #b2b5be; text-align: left; margin-top: 10px; line-height: 1.5; }
     .loader { display: none; text-align: center; padding: 20px; color: #848e9c; font-size: 14px; }
-    <div class="card">
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>⚡ AI SIGNAL TERMINAL</h1>
+    <p>Анализ 10 индикаторов и свечных паттернов</p>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-otc" onclick="setMarket('otc')">🔥 OTC (24/7)</div>
+    <div class="tab" id="tab-forex" onclick="setMarket('forex')">🏦 FOREX</div>
+  </div>
+
+  <div class="card">
     <span class="label">Выберите валютную пару</span>
     <select id="pair-select">
       <option value="EUR/USD OTC">EUR/USD OTC (24/7)</option>
@@ -88,16 +97,13 @@
   </div>
 
   <script>
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.expand();
-    }
-    var currentMarket = 'otc';
     var currentTf = '1m';
 
     function setMarket(type) {
-      currentMarket = type;
       document.getElementById('tab-otc').classList.toggle('active', type === 'otc');
       document.getElementById('tab-forex').classList.toggle('active', type === 'forex');
+      var sel = document.getElementById('pair-select');
+      sel.selectedIndex = type === 'otc' ? 0 : 12;
     }
 
     function setTf(tf, el) {
@@ -135,7 +141,7 @@
             document.getElementById('res-conf').textContent = 'Вероятность успеха: ' + data.confidence + '%';
             var fill = document.getElementById('conf-fill');
             fill.style.width = data.confidence + '%';
-            fill.style.background = data.css_class === 'up' ? '#00e676' : (data.css_class === 'down' ? '#ff1744' : '#ffab00');
+            fill.style.background = data.css_class === 'up' ? '#00e676' : '#ff1744';
             document.getElementById('res-stars').textContent = data.stars;
             document.getElementById('res-ind').textContent = data.ind_summary;
             document.getElementById('res-factors').textContent = '🔍 Факторы: ' + data.reasons;
