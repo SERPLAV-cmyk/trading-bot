@@ -433,26 +433,32 @@ def get_signal(message):
   bot.send_message(message.chat.id, result, parse_mode='Markdown')
 def get_market_df(pair, tf, market):
   clean_pair = pair.replace(' OTC', '').strip()
-  if market == 'otc':
+    if market == 'otc':
     symbol_map = {
-        'EUR/USD': 'EURUSDT', 'GBP/USD': 'GBPUSDT', 'USD/JPY': 'SOLUSDT',
-        'AUD/USD': 'AUDUSDT', 'USD/CAD': 'XRPUSDT', 'EUR/JPY': 'BNBUSDT',
-        'GBP/JPY': 'AVAXUSDT', 'USD/CHF': 'ADAUSDT', 'NZD/USD': 'DOGEUSDT',
-        'EUR/GBP': 'DOTUSDT', 'AUD/JPY': 'LINKUSDT', 'CAD/JPY': 'MATICUSDT',
-        'EUR/AUD': 'LTCUSDT', 'GBP/AUD': 'UNIUSDT', 'BTC/USD': 'BTCUSDT', 'ETH/USD': 'ETHUSDT'
+        'EUR/USD': 'EURUSD', 'GBP/USD': 'GBPUSD', 'USD/JPY': 'SOLUSD',
+        'AUD/USD': 'AUDUSD', 'USD/CAD': 'XRPUSD', 'EUR/JPY': 'ETHUSD',
+        'GBP/JPY': 'AVAXUSD', 'USD/CHF': 'ADAUSD', 'NZD/USD': 'DOTUSD',
+        'EUR/GBP': 'EURGBP', 'AUD/JPY': 'LINKUSD', 'CAD/JPY': 'ATOMUSD',
+        'EUR/AUD': 'LTCUSD', 'GBP/AUD': 'UNIUSD', 'BTC/USD': 'XBTUSD', 'ETH/USD': 'ETHUSD'
     }
-    sym = symbol_map.get(clean_pair, 'BTCUSDT')
-    tf_map = {'1m': '1m', '3m': '3m', '5m': '5m', '10m': '5m', '15m': '15m'}
-    b_url = 'https://' + '.'.join(['api', 'binance', 'com']) + '/api/v3/klines'
-    r = requests.get(b_url, params={'symbol': sym, 'interval': tf_map.get(tf, '1m'), 'limit': 120}, timeout=10).json()
-    df = pd.DataFrame(r, columns=['time', 'open', 'high', 'low', 'close', 'v', 'ct', 'qv', 'n', 'tb', 'tq', 'ig'])
+    sym = symbol_map.get(clean_pair, 'XBTUSD')
+    tf_map = {'1m': 1, '3m': 1, '5m': 5, '10m': 5, '15m': 15}
+    k_url = 'https://' + '.'.join(['api', 'kraken', 'com']) + '/0/public/OHLC'
+    r = requests.get(k_url, params={'pair': sym, 'interval': tf_map.get(tf, 1)}, timeout=10).json()
+    if r.get('error'):
+      return None
+    res_key = [k for k in r['result'].keys() if k != 'last']
+    rows = r['result'][res_key][-120:]
+    df = pd.DataFrame(rows, columns=['time', 'open', 'high', 'low', 'close', 'vwap', 'vol', 'count'])
     for col in ['open', 'high', 'low', 'close']:
       df[col] = df[col].astype(float)
-    if tf == '10m':
-      df['datetime'] = pd.to_datetime(df['time'], unit='ms')
+    if tf in ['3m', '10m']:
+      rule = '3min' if tf == '3m' else '10min'
+      df['datetime'] = pd.to_datetime(df['time'], unit='s')
       df.set_index('datetime', inplace=True)
-      df = df.resample('10min').agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'}).dropna().reset_index()
+      df = df.resample(rule).agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'}).dropna().reset_index()
     return df
+
   else:
     td_tf = {'1m': '1min', '3m': '1min', '5m': '5min', '10m': '5min', '15m': '15min'}.get(tf, '5min')
     t_url = 'https://' + '.'.join(['api', 'twelvedata', 'com']) + '/time_series'
