@@ -34,22 +34,28 @@
     .stats-row { display: flex; justify-content: space-between; font-size: 14px; margin: 8px 0; padding-bottom: 8px; border-bottom: 1px solid #232936; }
     .factors { font-size: 12px; color: #b2b5be; text-align: left; margin-top: 10px; line-height: 1.5; }
     .loader { display: none; text-align: center; padding: 20px; color: #848e9c; font-size: 14px; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h1>⚡ AI SIGNAL TERMINAL</h1>
-    <p>Анализ 10 индикаторов и свечных паттернов</p>
-  </div>
-
-  <div class="tabs">
-    <div class="tab active" id="tab-otc" onclick="setMarket('otc')">🔥 OTC (24/7)</div>
-    <div class="tab" id="tab-forex" onclick="setMarket('forex')">🏦 FOREX</div>
-  </div>
-
-  <div class="card">
+    <div class="card">
     <span class="label">Выберите валютную пару</span>
-    <select id="pair-select"></select>
+    <select id="pair-select">
+      <option value="EUR/USD OTC">EUR/USD OTC (24/7)</option>
+      <option value="GBP/USD OTC">GBP/USD OTC (24/7)</option>
+      <option value="USD/JPY OTC">USD/JPY OTC (24/7)</option>
+      <option value="AUD/USD OTC">AUD/USD OTC (24/7)</option>
+      <option value="USD/CAD OTC">USD/CAD OTC (24/7)</option>
+      <option value="EUR/JPY OTC">EUR/JPY OTC (24/7)</option>
+      <option value="GBP/JPY OTC">GBP/JPY OTC (24/7)</option>
+      <option value="USD/CHF OTC">USD/CHF OTC (24/7)</option>
+      <option value="NZD/USD OTC">NZD/USD OTC (24/7)</option>
+      <option value="EUR/GBP OTC">EUR/GBP OTC (24/7)</option>
+      <option value="BTC/USD OTC">BTC/USD OTC (24/7)</option>
+      <option value="ETH/USD OTC">ETH/USD OTC (24/7)</option>
+      <option value="EUR/USD">EUR/USD (Forex)</option>
+      <option value="GBP/USD">GBP/USD (Forex)</option>
+      <option value="USD/JPY">USD/JPY (Forex)</option>
+      <option value="AUD/USD">AUD/USD (Forex)</option>
+      <option value="EUR/JPY">EUR/JPY (Forex)</option>
+      <option value="GBP/JPY">GBP/JPY (Forex)</option>
+    </select>
 
     <span class="label" style="margin-top: 14px;">Время экспирации</span>
     <div class="tf-grid">
@@ -66,7 +72,7 @@
   <div class="loader" id="loader">⏳ Сканирую график по 10 индикаторам...</div>
 
   <div class="card result-box" id="result-box">
-    <div style="font-size: 13px; color: #848e9c;" id="res-header">EUR/USD OTC • 1 мин</div>
+    <div style="font-size: 13px; color: #848e9c;" id="res-header">EUR/USD OTC</div>
     <div class="signal-dir" id="res-dir">⬆️ ВВЕРХ</div>
     <div style="font-size: 18px; font-weight: 700;" id="res-conf">Вероятность: 89%</div>
     <div class="conf-bar"><div class="conf-fill" id="conf-fill" style="width: 89%;"></div></div>
@@ -82,93 +88,65 @@
   </div>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.expand();
-
-    const pairsData = {
-      otc: [
-        'EUR/USD OTC', 'GBP/USD OTC', 'USD/JPY OTC', 'AUD/USD OTC', 'USD/CAD OTC',
-        'EUR/JPY OTC', 'GBP/JPY OTC', 'USD/CHF OTC', 'NZD/USD OTC', 'EUR/GBP OTC',
-        'AUD/JPY OTC', 'CAD/JPY OTC', 'EUR/AUD OTC', 'GBP/AUD OTC', 'BTC/USD OTC', 'ETH/USD OTC'
-      ],
-      forex: [
-        'EUR/USD', 'GBP/USD', 'USD/JPY', 'USD/CHF', 'AUD/USD', 'USD/CAD', 'NZD/USD',
-        'EUR/GBP', 'EUR/JPY', 'EUR/CHF', 'EUR/AUD', 'GBP/JPY', 'GBP/AUD', 'AUD/JPY'
-      ]
-    };
-
-    let currentMarket = 'otc';
-    let currentTf = '1m';
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.expand();
+    }
+    var currentMarket = 'otc';
+    var currentTf = '1m';
 
     function setMarket(type) {
       currentMarket = type;
       document.getElementById('tab-otc').classList.toggle('active', type === 'otc');
       document.getElementById('tab-forex').classList.toggle('active', type === 'forex');
-      const sel = document.getElementById('pair-select');
-      sel.innerHTML = '';
-      pairsData[type].forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p;
-        opt.textContent = p;
-        sel.appendChild(opt);
-      });
     }
 
     function setTf(tf, el) {
       currentTf = tf;
-      document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+      var btns = document.querySelectorAll('.tf-btn');
+      for (var i = 0; i < btns.length; i++) { btns[i].classList.remove('active'); }
       el.classList.add('active');
     }
 
-    async function getSignal() {
-      const pair = document.getElementById('pair-select').value;
-      const btn = document.getElementById('scan-btn');
-      const loader = document.getElementById('loader');
-      const resBox = document.getElementById('result-box');
+    function getSignal() {
+      var pair = document.getElementById('pair-select').value;
+      var mkt = pair.indexOf('OTC') !== -1 ? 'otc' : 'forex';
+      var btn = document.getElementById('scan-btn');
+      var loader = document.getElementById('loader');
+      var resBox = document.getElementById('result-box');
 
       btn.disabled = true;
       resBox.style.display = 'none';
       loader.style.display = 'block';
 
-      try {
-        const resp = await fetch('/api/analyze', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pair: pair, tf: currentTf, market: currentMarket })
-        });
-        const data = await resp.json();
-
-        loader.style.display = 'none';
-        btn.disabled = false;
-
-        if (data.error) {
-          alert(data.error);
-          return;
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/analyze', true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+          loader.style.display = 'none';
+          btn.disabled = false;
+          if (xhr.status === 200) {
+            var data = JSON.parse(xhr.responseText);
+            if (data.error) { alert(data.error); return; }
+            document.getElementById('res-header').textContent = pair + ' • ' + data.tf_label;
+            var dirEl = document.getElementById('res-dir');
+            dirEl.textContent = data.direction;
+            dirEl.className = 'signal-dir ' + data.css_class;
+            document.getElementById('res-conf').textContent = 'Вероятность успеха: ' + data.confidence + '%';
+            var fill = document.getElementById('conf-fill');
+            fill.style.width = data.confidence + '%';
+            fill.style.background = data.css_class === 'up' ? '#00e676' : (data.css_class === 'down' ? '#ff1744' : '#ffab00');
+            document.getElementById('res-stars').textContent = data.stars;
+            document.getElementById('res-ind').textContent = data.ind_summary;
+            document.getElementById('res-factors').textContent = '🔍 Факторы: ' + data.reasons;
+            resBox.style.display = 'block';
+          } else {
+            alert('Ошибка сервера: ' + xhr.status);
+          }
         }
-
-        document.getElementById('res-header').textContent = pair + ' • ' + data.tf_label;
-        const dirEl = document.getElementById('res-dir');
-        dirEl.textContent = data.direction;
-        dirEl.className = 'signal-dir ' + data.css_class;
-
-        document.getElementById('res-conf').textContent = 'Вероятность успеха: ' + data.confidence + '%';
-        const fill = document.getElementById('conf-fill');
-        fill.style.width = data.confidence + '%';
-        fill.style.background = data.css_class === 'up' ? '#00e676' : (data.css_class === 'down' ? '#ff1744' : '#ffab00');
-
-        document.getElementById('res-stars').textContent = data.stars;
-        document.getElementById('res-ind').textContent = data.ind_summary;
-        document.getElementById('res-factors').textContent = '🔍 Факторы: ' + data.reasons;
-
-        resBox.style.display = 'block';
-      } catch (e) {
-        loader.style.display = 'none';
-        btn.disabled = false;
-        alert('Ошибка связи с сервером');
-      }
+      };
+      xhr.send(JSON.stringify({ pair: pair, tf: currentTf, market: mkt }));
     }
-
-    setMarket('otc');
   </script>
 </body>
 </html>
