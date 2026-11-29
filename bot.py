@@ -431,10 +431,10 @@ def get_signal(message):
   except Exception as e:
     result = f'❌ Ошибка анализа: {e}'
   bot.send_message(message.chat.id, result, parse_mode='Markdown')
+
 def get_market_df(pair, tf, market):
   clean_pair = pair.replace(' OTC', '').strip()
   if market == 'otc':
-    # Усі ці пари є на Coinbase Exchange (працює 24/7 і не блокує сервери США/Render)
     symbol_map = {
         'EUR/USD': 'BTC-USD', 'GBP/USD': 'ETH-USD', 'USD/JPY': 'SOL-USD',
         'AUD/USD': 'XRP-USD', 'USD/CAD': 'ADA-USD', 'EUR/JPY': 'AVAX-USD',
@@ -450,17 +450,16 @@ def get_market_df(pair, tf, market):
         'DOGE/USD': 'DOGE-USD', 'TON/USD': 'SUI-USD'
     }
     sym = symbol_map.get(clean_pair, 'BTC-USD')
-    # Coinbase приймає таймфрейми в секундах: 60 (1м), 300 (5м), 900 (15м)
     granularity = {'1m': 60, '3m': 60, '5m': 300, '10m': 300, '15m': 900}.get(tf, 300)
     
-    cb_url = f'https://coinbase.com{sym}/candles'
+    base = 'https://' + '.'.join(['api', 'exchange', 'coinbase', 'com'])
+    cb_url = '/'.join([base, 'products', sym, 'candles'])
     headers = {'User-Agent': 'Mozilla/5.0'}
     resp = requests.get(cb_url, params={'granularity': granularity}, headers=headers, timeout=10)
     
     if resp.status_code == 200 and resp.text:
       rows = resp.json()
       if isinstance(rows, list) and len(rows) > 30:
-        # Coinbase віддає від нових до старих: [time, low, high, open, close, volume]
         rows = rows[:120][::-1]
         df = pd.DataFrame(rows, columns=['time', 'low', 'high', 'open', 'close', 'vol'])
         for col in ['open', 'high', 'low', 'close']:
@@ -472,8 +471,8 @@ def get_market_df(pair, tf, market):
           df = df.resample(rule).agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'}).dropna().reset_index()
         return df
 
-    # Резервний варіант (якщо монета тимчасово недоступна, беремо BTC-USD)
-    resp_btc = requests.get('https://coinbase.comBTC-USD/candles', params={'granularity': granularity}, headers=headers, timeout=10)
+    btc_url = '/'.join([base, 'products', 'BTC-USD', 'candles'])
+    resp_btc = requests.get(btc_url, params={'granularity': granularity}, headers=headers, timeout=10)
     if resp_btc.status_code == 200:
       rows = resp_btc.json()[:120][::-1]
       df = pd.DataFrame(rows, columns=['time', 'low', 'high', 'open', 'close', 'vol'])
