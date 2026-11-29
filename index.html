@@ -25,6 +25,7 @@
     .signal-dir { font-size: 32px; font-weight: 800; margin: 10px 0; }
     .up { color: #00e676; }
     .down { color: #ff1744; }
+    .wait { color: #ffab00; }
     .conf-bar { background: #0b0e14; height: 10px; border-radius: 5px; overflow: hidden; margin: 12px 0; }
     .conf-fill { height: 100%; background: #00e676; }
     .stats-row { display: flex; justify-content: space-between; font-size: 14px; margin: 8px 0; padding-bottom: 8px; border-bottom: 1px solid #232936; }
@@ -45,48 +46,7 @@
 
   <div class="card">
     <span class="label">Выберите валютную пару</span>
-       <select id="pair-select">
-      <option value="EUR/USD OTC">EUR/USD OTC</option>
-      <option value="GBP/USD OTC">GBP/USD OTC</option>
-      <option value="USD/JPY OTC">USD/JPY OTC</option>
-      <option value="USD/CHF OTC">USD/CHF OTC</option>
-      <option value="AUD/USD OTC">AUD/USD OTC</option>
-      <option value="USD/CAD OTC">USD/CAD OTC</option>
-      <option value="NZD/USD OTC">NZD/USD OTC</option>
-      <option value="EUR/GBP OTC">EUR/GBP OTC</option>
-      <option value="EUR/JPY OTC">EUR/JPY OTC</option>
-      <option value="EUR/CHF OTC">EUR/CHF OTC</option>
-      <option value="EUR/AUD OTC">EUR/AUD OTC</option>
-      <option value="EUR/CAD OTC">EUR/CAD OTC</option>
-      <option value="EUR/NZD OTC">EUR/NZD OTC</option>
-      <option value="GBP/JPY OTC">GBP/JPY OTC</option>
-      <option value="GBP/CHF OTC">GBP/CHF OTC</option>
-      <option value="GBP/AUD OTC">GBP/AUD OTC</option>
-      <option value="GBP/CAD OTC">GBP/CAD OTC</option>
-      <option value="GBP/NZD OTC">GBP/NZD OTC</option>
-      <option value="AUD/JPY OTC">AUD/JPY OTC</option>
-      <option value="AUD/CHF OTC">AUD/CHF OTC</option>
-      <option value="AUD/CAD OTC">AUD/CAD OTC</option>
-      <option value="AUD/NZD OTC">AUD/NZD OTC</option>
-      <option value="CAD/JPY OTC">CAD/JPY OTC</option>
-      <option value="CAD/CHF OTC">CAD/CHF OTC</option>
-      <option value="CHF/JPY OTC">CHF/JPY OTC</option>
-      <option value="NZD/JPY OTC">NZD/JPY OTC</option>
-      <option value="NZD/CHF OTC">NZD/CHF OTC</option>
-      <option value="NZD/CAD OTC">NZD/CAD OTC</option>
-      <option value="XAU/USD OTC">XAU/USD OTC (Gold)</option>
-      <option value="BTC/USD OTC">BTC/USD OTC</option>
-      <option value="ETH/USD OTC">ETH/USD OTC</option>
-      <option value="SOL/USD OTC">SOL/USD OTC</option>
-      <option value="TON/USD OTC">TON/USD OTC</option>
-      <option value="EUR/USD">EUR/USD (Forex)</option>
-      <option value="GBP/USD">GBP/USD (Forex)</option>
-      <option value="USD/JPY">USD/JPY (Forex)</option>
-      <option value="AUD/USD">AUD/USD (Forex)</option>
-      <option value="EUR/JPY">EUR/JPY (Forex)</option>
-      <option value="GBP/JPY">GBP/JPY (Forex)</option>
-    </select>
-
+    <select id="pair-select"></select>
 
     <span class="label" style="margin-top: 14px;">Время экспирации</span>
     <div class="tf-grid">
@@ -103,7 +63,7 @@
   <div class="loader" id="loader">⏳ Сканирую график по 10 индикаторам...</div>
 
   <div class="card result-box" id="result-box">
-    <div style="font-size: 13px; color: #848e9c;" id="res-header">EUR/USD OTC</div>
+    <div style="font-size: 13px; color: #848e9c;" id="res-header">EUR/USD</div>
     <div class="signal-dir" id="res-dir">⬆️ ВВЕРХ</div>
     <div style="font-size: 18px; font-weight: 700;" id="res-conf">Вероятность: 89%</div>
     <div class="conf-bar"><div class="conf-fill" id="conf-fill" style="width: 89%;"></div></div>
@@ -120,12 +80,48 @@
 
   <script>
     var currentTf = '1m';
+    var currentMarket = 'otc';
+
+    var otcPairs = [
+      "EUR/USD OTC", "GBP/USD OTC", "USD/JPY OTC", "USD/CHF OTC",
+      "AUD/USD OTC", "USD/CAD OTC", "NZD/USD OTC", "EUR/GBP OTC",
+      "EUR/JPY OTC", "EUR/CHF OTC", "EUR/AUD OTC", "EUR/CAD OTC",
+      "EUR/NZD OTC", "GBP/JPY OTC", "GBP/CHF OTC", "GBP/AUD OTC",
+      "GBP/CAD OTC", "GBP/NZD OTC", "AUD/JPY OTC", "AUD/CHF OTC",
+      "AUD/CAD OTC", "AUD/NZD OTC", "CAD/JPY OTC", "CAD/CHF OTC",
+      "CHF/JPY OTC", "NZD/JPY OTC", "NZD/CHF OTC", "NZD/CAD OTC",
+      "XAU/USD OTC", "BTC/USD OTC", "ETH/USD OTC", "SOL/USD OTC",
+      "TON/USD OTC"
+    ];
+
+    var forexPairs = [
+      "EUR/USD", "GBP/USD", "USD/JPY", "USD/CHF",
+      "AUD/USD", "USD/CAD", "NZD/USD", "EUR/GBP",
+      "EUR/JPY", "EUR/CHF", "EUR/AUD", "EUR/CAD",
+      "EUR/NZD", "GBP/JPY", "GBP/CHF", "GBP/AUD",
+      "GBP/CAD", "GBP/NZD", "AUD/JPY", "AUD/CHF",
+      "AUD/CAD", "AUD/NZD", "CAD/JPY", "CAD/CHF",
+      "CHF/JPY", "NZD/JPY", "NZD/CHF", "NZD/CAD"
+    ];
+
+    function renderPairs() {
+      var sel = document.getElementById('pair-select');
+      var list = currentMarket === 'otc' ? otcPairs : forexPairs;
+      sel.innerHTML = '';
+      for (var i = 0; i < list.length; i++) {
+        var opt = document.createElement('option');
+        opt.value = list[i];
+        opt.textContent = currentMarket === 'forex' ? list[i] + ' (Forex)' : list[i];
+        sel.appendChild(opt);
+      }
+    }
 
     function setMarket(type) {
+      currentMarket = type;
       document.getElementById('tab-otc').classList.toggle('active', type === 'otc');
       document.getElementById('tab-forex').classList.toggle('active', type === 'forex');
-      var sel = document.getElementById('pair-select');
-      sel.selectedIndex = type === 'otc' ? 0 : 12;
+      document.getElementById('result-box').style.display = 'none';
+      renderPairs();
     }
 
     function setTf(tf, el) {
@@ -137,7 +133,6 @@
 
     function getSignal() {
       var pair = document.getElementById('pair-select').value;
-      var mkt = pair.indexOf('OTC') !== -1 ? 'otc' : 'forex';
       var btn = document.getElementById('scan-btn');
       var loader = document.getElementById('loader');
       var resBox = document.getElementById('result-box');
@@ -160,10 +155,10 @@
             var dirEl = document.getElementById('res-dir');
             dirEl.textContent = data.direction;
             dirEl.className = 'signal-dir ' + data.css_class;
-            document.getElementById('res-conf').textContent = 'Вероятность успеха: ' + data.confidence + '%';
+            document.getElementById('res-conf').textContent = data.css_class === 'wait' ? 'Рынок в боковике (флэт)' : ('Вероятность успеха: ' + data.confidence + '%');
             var fill = document.getElementById('conf-fill');
             fill.style.width = data.confidence + '%';
-            fill.style.background = data.css_class === 'up' ? '#00e676' : '#ff1744';
+            fill.style.background = data.css_class === 'up' ? '#00e676' : (data.css_class === 'down' ? '#ff1744' : '#ffab00');
             document.getElementById('res-stars').textContent = data.stars;
             document.getElementById('res-ind').textContent = data.ind_summary;
             document.getElementById('res-factors').textContent = '🔍 Факторы: ' + data.reasons;
@@ -173,8 +168,10 @@
           }
         }
       };
-      xhr.send(JSON.stringify({ pair: pair, tf: currentTf, market: mkt }));
+      xhr.send(JSON.stringify({ pair: pair, tf: currentTf, market: currentMarket }));
     }
+
+    renderPairs();
   </script>
 </body>
 </html>
