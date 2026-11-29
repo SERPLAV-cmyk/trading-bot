@@ -501,7 +501,6 @@ def get_market_df(pair, tf, market):
     return df
 
 
-
 @app.route('/api/analyze', methods=['POST'])
 def api_analyze():
   try:
@@ -518,53 +517,68 @@ def api_analyze():
     row = closed_df.iloc[-1]
     prev_row = closed_df.iloc[-2]
 
-    bull_score, bear_score = 0, 0
+    bull_score, bear_score = 0.0, 0.0
     reasons_up, reasons_down = [], []
 
-    if row['RSI'] < 35:
-      bull_score += 2.5
-      reasons_up.append(f"RSI ({row['RSI']:.1f})")
-    elif row['RSI'] > 65:
-      bear_score += 2.5
-      reasons_down.append(f"RSI ({row['RSI']:.1f})")
-    elif row['RSI'] < 50:
-      bull_score += 0.5
+    if row['close'] > row['EMA50']:
+      bull_score += 2.0
+      reasons_up.append('Тренд выше EMA50')
     else:
-      bear_score += 0.5
+      bear_score += 2.0
+      reasons_down.append('Тренд ниже EMA50')
 
     if row['EMA9'] > row['EMA21']:
-      bull_score += 1.5
-      reasons_up.append('EMA 9/21')
+      bull_score += 2.0
+      reasons_up.append('EMA 9/21 Вверх')
     else:
-      bear_score += 1.5
-      reasons_down.append('EMA 9/21')
+      bear_score += 2.0
+      reasons_down.append('EMA 9/21 Вниз')
+
+    if row['RSI'] < 32:
+      bull_score += 3.0
+      reasons_up.append(f"RSI перепродан ({row['RSI']:.0f})")
+    elif row['RSI'] > 68:
+      bear_score += 3.0
+      reasons_down.append(f"RSI перекуплен ({row['RSI']:.0f})")
+    elif 52 < row['RSI'] <= 68:
+      bull_score += 1.0
+    elif 32 <= row['RSI'] < 48:
+      bear_score += 1.0
 
     if row['MACD'] > row['MACD_SIGNAL']:
       bull_score += 1.5
-      reasons_up.append('MACD')
+      if prev_row['MACD'] <= prev_row['MACD_SIGNAL']:
+        bull_score += 1.5
+        reasons_up.append('Пересечение MACD')
+      else:
+        reasons_up.append('MACD Вверх')
     else:
       bear_score += 1.5
-      reasons_down.append('MACD')
+      if prev_row['MACD'] >= prev_row['MACD_SIGNAL']:
+        bear_score += 1.5
+        reasons_down.append('Пересечение MACD')
+      else:
+        reasons_down.append('MACD Вниз')
 
     if row['close'] <= row['BB_LOWER']:
       bull_score += 2.5
-      reasons_up.append('Bollinger')
+      reasons_up.append('Отбой от BB Low')
     elif row['close'] >= row['BB_UPPER']:
       bear_score += 2.5
-      reasons_down.append('Bollinger')
+      reasons_down.append('Отбой от BB High')
 
-    if row['STOCH_K'] < 25:
-      bull_score += 2.0
-      reasons_up.append('Stochastic')
-    elif row['STOCH_K'] > 75:
-      bear_score += 2.0
-      reasons_down.append('Stochastic')
+    if row['STOCH_K'] < 25 and row['STOCH_K'] > row['STOCH_D']:
+      bull_score += 2.5
+      reasons_up.append('Stoch разворот вверх')
+    elif row['STOCH_K'] > 75 and row['STOCH_K'] < row['STOCH_D']:
+      bear_score += 2.5
+      reasons_down.append('Stoch разворот вниз')
 
     if row['WILLR'] < -80:
-      bull_score += 2.0
+      bull_score += 1.5
       reasons_up.append('Williams %R')
     elif row['WILLR'] > -20:
-      bear_score += 2.0
+      bear_score += 1.5
       reasons_down.append('Williams %R')
 
     if row['MOM'] > 0 and row['ROC'] > 0:
@@ -576,16 +590,28 @@ def api_analyze():
 
     bull_p, bear_p = detect_patterns(closed_df)
     if bull_p:
-      bull_score += 2.5 * len(bull_p)
+      bull_score += 3.0 * len(bull_p)
       reasons_up.extend(bull_p)
     if bear_p:
-      bear_score += 2.5 * len(bear_p)
+      bear_score += 3.0 * len(bear_p)
       reasons_down.extend(bear_p)
 
-    total = bull_score + bear_score
     tf_names = {'1m': '1 мин', '3m': '3 мин', '5m': '5 мин', '10m': '10 мин', '15m': '15 мин'}
+    diff = abs(bull_score - bear_score)
 
-    if bull_score >= bear_score:
+    if diff < 3.5:
+      return jsonify({
+          'direction': '⏸ ЖДАТЬ',
+          'css_class': 'wait',
+          'confidence': 50,
+          'stars': '⭐⭐',
+          'tf_label': tf_names.get(tf, tf),
+          'ind_summary': f"RSI: {row['RSI']:.0f} | Stoch: {row['STOCH_K']:.0f} | W%R: {row['WILLR']:.0f}",
+          'reasons': 'Нет четкого перевеса индикаторов (флэт), пропустите вход'
+      })
+
+    total = bull_score + bear_score
+    if bull_score > bear_score:
       direction, css_class = '⬆️ ВВЕРХ', 'up'
       ratio = bull_score / (total + 1e-9)
       reasons = reasons_up if reasons_up else ['Бычий импульс']
@@ -594,8 +620,8 @@ def api_analyze():
       ratio = bear_score / (total + 1e-9)
       reasons = reasons_down if reasons_down else ['Медвежий импульс']
 
-    conf = max(65, min(97, int(52 + ratio * 46)))
-    stars = '⭐⭐⭐⭐⭐' if conf >= 90 else ('⭐⭐⭐⭐' if conf >= 82 else ('⭐⭐⭐' if conf >= 74 else '⭐⭐'))
+    conf = max(68, min(96, int(55 + ratio * 42)))
+    stars = '⭐⭐⭐⭐⭐' if conf >= 88 else ('⭐⭐⭐⭐' if conf >= 80 else '⭐⭐⭐')
 
     return jsonify({
         'direction': direction,
@@ -608,6 +634,7 @@ def api_analyze():
     })
   except Exception as e:
     return jsonify({'error': str(e)})
+
 
 
 @bot.message_handler(commands=['start'])
