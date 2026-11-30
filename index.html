@@ -5,192 +5,142 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Pocket Bot</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-body{background:#0b0e14;color:#fff;min-height:100vh;overflow-x:hidden}
-#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
-.wm{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:42px;font-weight:900;letter-spacing:5px;color:rgba(245,176,20,.06);white-space:nowrap;z-index:0;pointer-events:none}
-.wrap{position:relative;z-index:5;padding:14px;max-width:480px;margin:0 auto}
-h1{text-align:center;font-size:19px;font-weight:900;color:#f5b014;letter-spacing:1.5px;margin-bottom:10px}
-.srch{position:relative;margin-bottom:10px}
-.srch input{width:100%;padding:11px 14px 11px 36px;border-radius:12px;border:1px solid rgba(245,176,20,.35);background:#161b26;color:#fff;font-size:14px;outline:none}
-.srch span{position:absolute;left:12px;top:50%;transform:translateY(-50%)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif}
+body{background:#0b0e14;color:#fff;padding:14px;max-width:480px;margin:0 auto}
+.wm{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:42px;font-weight:900;letter-spacing:5px;color:rgba(245,176,20,.06);pointer-events:none;z-index:0}
+h1{text-align:center;font-size:19px;font-weight:900;color:#f5b014;margin-bottom:10px}
+input#q{width:100%;padding:11px 14px;border-radius:12px;border:1px solid rgba(245,176,20,.4);background:#161b26;color:#fff;font-size:14px;margin-bottom:10px}
 .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.cat{background:#161b26;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 4px;text-align:center;cursor:pointer;font-size:12px;font-weight:700}
-.cat b{display:block;font-size:18px;margin-bottom:3px}
+.cat{background:#161b26;border:1px solid #2a303c;border-radius:12px;padding:10px 4px;text-align:center;font-size:12px;font-weight:700}
 .cat.act{background:rgba(245,176,20,.25);border-color:#f5b014;color:#f5b014}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-height:175px;overflow-y:auto;margin-bottom:10px}
-.tile{background:linear-gradient(145deg,#2a2212,#161821);border:1px solid rgba(245,176,20,.5);border-radius:10px;padding:10px 4px;text-align:center;font-size:11px;font-weight:700;color:#ffe082;cursor:pointer}
-.tile.sel{background:linear-gradient(135deg,#f5b014,#d48806);color:#0b0e14;border-color:#fff}
-.box{background:#161b26;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:13px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-height:220px;overflow-y:auto;margin-bottom:10px;padding-right:2px}
+.tile{background:#231e12;border:1px solid rgba(245,176,20,.5);border-radius:10px;padding:10px 4px;text-align:center;font-size:11px;font-weight:700;color:#ffe082}
+.tile.sel{background:#f5b014;color:#0b0e14;border-color:#fff}
+.box{background:#161b26;border:1px solid #232936;border-radius:14px;padding:13px;margin-bottom:10px}
 .tfs{display:flex;gap:7px;margin-bottom:10px}
-.tf{flex:1;padding:9px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#8b949e;font-weight:700;cursor:pointer}
+.tf{flex:1;padding:9px;border-radius:8px;border:1px solid #2a303c;background:#0b0e14;color:#8b949e;font-weight:700}
 .tf.act{border-color:#f5b014;color:#f5b014;background:rgba(245,176,20,.15)}
-.btn{width:100%;padding:14px;border-radius:11px;border:none;background:linear-gradient(90deg,#f5b014,#ffca28);color:#0b0e14;font-size:14px;font-weight:900;cursor:pointer}
-.res{display:none;margin-top:10px;padding:10px;border-radius:10px;background:#0b0e14;border:1px solid rgba(255,255,255,.1);text-align:center}
-.arr{font-size:44px;line-height:1;margin:4px 0}
+.btn{width:100%;padding:14px;border-radius:11px;border:none;background:#f5b014;color:#0b0e14;font-size:14px;font-weight:900}
+.res{display:none;margin-top:10px;padding:10px;border-radius:10px;background:#0b0e14;text-align:center}
+.arr{font-size:44px;margin:4px 0}
 .up{color:#00e676}.dn{color:#ff3d57}
 .m-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;font-weight:700;color:#f5b014}
-.m-top input{width:75px;padding:5px 8px;border-radius:8px;border:1px solid rgba(245,176,20,.4);background:#0b0e14;color:#fff;font-weight:700;text-align:right}
+.m-top input{width:75px;padding:5px 8px;border-radius:8px;border:1px solid #f5b014;background:#0b0e14;color:#fff;text-align:right}
 .bet-card{background:rgba(245,176,20,.1);border:1px dashed #f5b014;border-radius:10px;padding:9px;text-align:center;margin-bottom:9px}
 .bet-val{font-size:21px;font-weight:900;margin:2px 0}
 .badge{display:inline-block;background:#f5b014;color:#000;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.b-win,.b-los{padding:12px;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer}
+.b-win,.b-los{padding:12px;border-radius:10px;font-weight:800;font-size:13px}
 .b-win{border:1px solid #00e676;background:rgba(0,230,118,.18);color:#00e676}
 .b-los{border:1px solid #ff3d57;background:rgba(255,61,87,.18);color:#ff3d57}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:8px}
 .st{background:#0b0e14;border-radius:9px;padding:7px;text-align:center}
 .st b{font-size:17px;display:block}
 .st small{font-size:11px;color:#8b949e}
-.hist{max-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:5px}
-.h-row{display:flex;justify-content:space-between;padding:6px 9px;border-radius:7px;background:#0b0e14;font-size:12px}
+.h-row{display:flex;justify-content:space-between;padding:6px 9px;border-radius:7px;background:#0b0e14;font-size:12px;margin-top:4px}
 </style>
 </head>
 <body>
-<canvas id="bg"></canvas>
 <div class="wm">POCKET BOT</div>
-<div class="wrap">
-  <h1>POCKET BOT</h1>
-  <div class="srch"><span>🔍</span><input id="q" placeholder="Пошук (EUR, XAU, BTC)..." oninput="doSearch()"></div>
-  <div class="cats">
-    <div class="cat act" onclick="setCat('OTC',this)"><b>⚡</b>OTC</div>
-    <div class="cat" onclick="setCat('FOREX',this)"><b>💱</b>Форекс</div>
-    <div class="cat" onclick="setCat('CRYPTO',this)"><b>🪙</b>Крипта/Золото</div>
+<h1>POCKET BOT</h1>
+<input id="q" placeholder="🔍 Пошук (EUR, XAU, BTC, CAD)..." oninput="srch()">
+<div class="cats">
+  <div class="cat act" onclick="cat('OTC',this)">⚡<br>OTC (36)</div>
+  <div class="cat" onclick="cat('FOREX',this)">💱<br>Форекс (28)</div>
+  <div class="cat" onclick="cat('CRYPTO',this)">🪙<br>Крипта/Золото</div>
+</div>
+<div class="grid" id="grid">
+  <div class="tile sel" onclick="pk(this)">EUR/USD OTC</div>
+  <div class="tile" onclick="pk(this)">GBP/USD OTC</div>
+  <div class="tile" onclick="pk(this)">USD/JPY OTC</div>
+  <div class="tile" onclick="pk(this)">USD/CHF OTC</div>
+  <div class="tile" onclick="pk(this)">AUD/USD OTC</div>
+  <div class="tile" onclick="pk(this)">USD/CAD OTC</div>
+  <div class="tile" onclick="pk(this)">NZD/USD OTC</div>
+  <div class="tile" onclick="pk(this)">EUR/GBP OTC</div>
+  <div class="tile" onclick="pk(this)">EUR/JPY OTC</div>
+  <div class="tile" onclick="pk(this)">EUR/CHF OTC</div>
+  <div class="tile" onclick="pk(this)">EUR/AUD OTC</div>
+  <div class="tile" onclick="pk(this)">EUR/CAD OTC</div>
+  <div class="tile" onclick="pk(this)">EUR/NZD OTC</div>
+  <div class="tile" onclick="pk(this)">GBP/JPY OTC</div>
+  <div class="tile" onclick="pk(this)">GBP/CHF OTC</div>
+  <div class="tile" onclick="pk(this)">GBP/AUD OTC</div>
+  <div class="tile" onclick="pk(this)">GBP/CAD OTC</div>
+  <div class="tile" onclick="pk(this)">GBP/NZD OTC</div>
+  <div class="tile" onclick="pk(this)">AUD/JPY OTC</div>
+  <div class="tile" onclick="pk(this)">AUD/CHF OTC</div>
+  <div class="tile" onclick="pk(this)">AUD/CAD OTC</div>
+  <div class="tile" onclick="pk(this)">AUD/NZD OTC</div>
+  <div class="tile" onclick="pk(this)">CAD/JPY OTC</div>
+  <div class="tile" onclick="pk(this)">CAD/CHF OTC</div>
+  <div class="tile" onclick="pk(this)">CHF/JPY OTC</div>
+  <div class="tile" onclick="pk(this)">NZD/JPY OTC</div>
+  <div class="tile" onclick="pk(this)">NZD/CHF OTC</div>
+  <div class="tile" onclick="pk(this)">NZD/CAD OTC</div>
+  <div class="tile" onclick="pk(this)">USD/CNH OTC</div>
+  <div class="tile" onclick="pk(this)">USD/MXN OTC</div>
+  <div class="tile" onclick="pk(this)">USD/ZAR OTC</div>
+  <div class="tile" onclick="pk(this)">USD/SGD OTC</div>
+  <div class="tile" onclick="pk(this)">USD/THB OTC</div>
+  <div class="tile" onclick="pk(this)">USD/TRY OTC</div>
+  <div class="tile" onclick="pk(this)">USD/INR OTC</div>
+  <div class="tile" onclick="pk(this)">USD/BRL OTC</div>
+</div>
+<div class="box">
+  <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px">
+    <span style="color:#8b949e">Актив:</span><strong id="ap" style="color:#f5b014">EUR/USD OTC</strong>
   </div>
-  <div class="grid" id="grid"></div>
-  <div class="box">
-    <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px">
-      <span style="color:#8b949e">Актив:</span><strong id="curPair" style="color:#f5b014">EUR/USD OTC</strong>
-    </div>
-    <div class="tfs">
-      <button type="button" class="tf act" onclick="setTf('1 мин',this)">1 хв</button>
-      <button type="button" class="tf" onclick="setTf('5 мин',this)">5 хв</button>
-      <button type="button" class="tf" onclick="setTf('15 мин',this)">15 хв</button>
-    </div>
-    <button type="button" class="btn" id="sigBtn" onclick="getSig()">ОТРИМАТИ СИГНАЛ</button>
-    <div class="res" id="resBox">
-      <div id="rTitle" style="font-size:12px;color:#8b949e"></div>
-      <div class="arr" id="rArr">⬆</div>
-      <div id="rDir" style="font-size:17px;font-weight:900"></div>
-      <div id="rDesc" style="font-size:11px;color:#8b949e;margin-top:4px"></div>
-    </div>
+  <div class="tfs">
+    <button class="tf act" onclick="tfn('1 мин',this)">1 хв</button>
+    <button class="tf" onclick="tfn('5 мин',this)">5 хв</button>
+    <button class="tf" onclick="tfn('15 мин',this)">15 хв</button>
   </div>
-  <div class="box">
-    <div class="m-top"><span>Перекриття (×2)</span><div>Старт ($): <input id="base" type="number" value="10" oninput="rstStep()"></div></div>
-    <div class="bet-card">
-      <div id="bLbl" style="font-size:11px;color:#8b949e">Початкова ставка</div>
-      <div class="bet-val" id="bVal">$10.00</div>
-      <div class="badge" id="bStep">Крок 1</div>
-    </div>
-    <div class="btns">
-      <button type="button" class="b-win" onclick="addTrade(true)">➕ ПЛЮС</button>
-      <button type="button" class="b-los" onclick="addTrade(false)">➖ МІНУС (×2)</button>
-    </div>
-  </div>
-  <div class="box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <strong style="font-size:13px;color:#f5b014">📊 Підсумок дня</strong>
-      <button type="button" onclick="clrDay()" style="background:#222;border:none;color:#aaa;padding:4px 8px;border-radius:6px;font-size:11px">Скинути</button>
-    </div>
-    <div class="stats">
-      <div class="st"><b class="up" id="wCnt">0</b><small>Плюсів (+)</small></div>
-      <div class="st"><b class="dn" id="lCnt">0</b><small>Мінусів (-)</small></div>
-      <div class="st"><b style="color:#f5b014" id="wr">0%</b><small>Вінрейт</small></div>
-    </div>
-    <div class="hist" id="hList"></div>
+  <button class="btn" id="sb" onclick="sig()">ОТРИМАТИ СИГНАЛ</button>
+  <div class="res" id="rb">
+    <div id="rt" style="font-size:12px;color:#8b949e"></div>
+    <div class="arr" id="ra">⬆</div>
+    <div id="rd" style="font-size:17px;font-weight:900"></div>
+    <div id="rs" style="font-size:11px;color:#8b949e;margin-top:4px"></div>
   </div>
 </div>
+<div class="box">
+  <div class="m-top"><span>Перекриття (×2)</span><div>Старт ($): <input id="bs" type="number" value="10" oninput="st=0;ub()"></div></div>
+  <div class="bet-card">
+    <div id="bl" style="font-size:11px;color:#8b949e">Початкова ставка</div>
+    <div class="bet-val" id="bv">$10.00</div>
+    <div class="badge" id="bg">Крок 1</div>
+  </div>
+  <div class="btns">
+    <button class="b-win" onclick="tr(1)">➕ ПЛЮС</button>
+    <button class="b-los" onclick="tr(0)">➖ МІНУС (×2)</button>
+  </div>
+</div>
+<div class="box">
+  <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+    <strong style="font-size:13px;color:#f5b014">📊 Підсумок дня</strong>
+    <button onclick="w=0;l=0;st=0;hl.innerHTML='';ub();us()" style="background:#222;border:none;color:#aaa;padding:4px 8px;border-radius:6px;font-size:11px">Скинути</button>
+  </div>
+  <div class="stats">
+    <div class="st"><b class="up" id="wc">0</b><small>Плюсів (+)</small></div>
+    <div class="st"><b class="dn" id="lc">0</b><small>Мінусів (-)</small></div>
+    <div class="st"><b style="color:#f5b014" id="wr">0%</b><small>Вінрейт</small></div>
+  </div>
+  <div id="hl"></div>
+</div>
 <script>
-var P={
-  OTC:['EUR/USD OTC','GBP/USD OTC','USD/JPY OTC','AUD/CAD OTC','NZD/USD OTC','USD/CHF OTC','EUR/JPY OTC','GBP/JPY OTC','AUD/USD OTC','EUR/GBP OTC','CAD/JPY OTC','CHF/JPY OTC'],
-  FOREX:['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/USD','EUR/GBP','EUR/JPY','GBP/JPY','AUD/JPY','EUR/AUD'],
-  CRYPTO:['XAU/USD (Золото)','XAG/USD (Срібло)','BTC/USD','ETH/USD','SOL/USD','TON/USD','XRP/USD','BNB/USD','LTC/USD']
+var D={
+  OTC:['EUR/USD OTC','GBP/USD OTC','USD/JPY OTC','USD/CHF OTC','AUD/USD OTC','USD/CAD OTC','NZD/USD OTC','EUR/GBP OTC','EUR/JPY OTC','EUR/CHF OTC','EUR/AUD OTC','EUR/CAD OTC','EUR/NZD OTC','GBP/JPY OTC','GBP/CHF OTC','GBP/AUD OTC','GBP/CAD OTC','GBP/NZD OTC','AUD/JPY OTC','AUD/CHF OTC','AUD/CAD OTC','AUD/NZD OTC','CAD/JPY OTC','CAD/CHF OTC','CHF/JPY OTC','NZD/JPY OTC','NZD/CHF OTC','NZD/CAD OTC','USD/CNH OTC','USD/MXN OTC','USD/ZAR OTC','USD/SGD OTC','USD/THB OTC','USD/TRY OTC','USD/INR OTC','USD/BRL OTC'],
+  FOREX:['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/USD','EUR/GBP','EUR/JPY','EUR/CHF','EUR/AUD','EUR/CAD','EUR/NZD','GBP/JPY','GBP/CHF','GBP/AUD','GBP/CAD','GBP/NZD','AUD/JPY','AUD/CHF','AUD/CAD','AUD/NZD','CAD/JPY','CAD/CHF','CHF/JPY','NZD/JPY','NZD/CHF','NZD/CAD'],
+  CRYPTO:['XAU/USD (Золото)','XAG/USD (Срібло)','BTC/USD','ETH/USD','SOL/USD','TON/USD','XRP/USD','BNB/USD','LTC/USD','DOGE/USD','ADA/USD','AVAX/USD']
 };
-var cat='OTC',pair='EUR/USD OTC',tf='1 мин',step=0,st={w:0,l:0,h:[]};
-try{var s=localStorage.getItem('pb_st');if(s)st=JSON.parse(s);}catch(e){}
-
-function drawPairs(a){
-  var g=document.getElementById('grid');g.innerHTML='';
-  for(var i=0;i<a.length;i++){
-    (function(p){
-      var d=document.createElement('div');
-      d.className='tile'+(p===pair?' sel':'');d.innerText=p;
-      d.onclick=function(){pair=p;document.getElementById('curPair').innerText=p;drawPairs(a);};
-      g.appendChild(d);
-    })(a[i]);
-  }
-}
-function setCat(c,e){
-  cat=c;
-  var cs=document.querySelectorAll('.cat');
-  for(var i=0;i<cs.length;i++)cs[i].classList.remove('act');
-  e.classList.add('act');
-  document.getElementById('q').value='';
-  drawPairs(P[c]);
-}
-function doSearch(){
-  var v=document.getElementById('q').value.trim().toUpperCase();
-  if(!v)return drawPairs(P[cat]);
-  var all=P.OTC.concat(P.FOREX,P.CRYPTO),res=[];
-  for(var i=0;i<all.length;i++)if(all[i].toUpperCase().indexOf(v)!==-1)res.push(all[i]);
-  drawPairs(res);
-}
-function setTf(t,e){
-  tf=t;
-  var ts=document.querySelectorAll('.tf');
-  for(var i=0;i<ts.length;i++)ts[i].classList.remove('act');
-  e.classList.add('act');
-}
-function updBet(){
-  var b=parseFloat(document.getElementById('base').value)||1;
-  document.getElementById('bVal').innerText='$'+(b*Math.pow(2,step)).toFixed(2);
-  document.getElementById('bLbl').innerText=step?'ПЕРЕКРИТТЯ (×2)':'Початкова ставка';
-  document.getElementById('bStep').innerText=step?'Перекриття #'+step:'Крок 1';
-  document.getElementById('bStep').style.background=step?'#ff3d57':'#f5b014';
-  document.getElementById('bStep').style.color=step?'#fff':'#000';
-}
-function rstStep(){step=0;updBet();}
-function addTrade(w){
-  var b=parseFloat(document.getElementById('base').value)||1,a=(b*Math.pow(2,step)).toFixed(2);
-  if(w){st.w++;st.h.unshift({w:1,p:pair,a:a,s:step+1});step=0;}else{st.l++;st.h.unshift({w:0,p:pair,a:a,s:step+1});step++;}
-  if(st.h.length>25)st.h.pop();
-  try{localStorage.setItem('pb_st',JSON.stringify(st));}catch(e){}
-  updBet();updStats();
-}
-function clrDay(){st={w:0,l:0,h:[]};step=0;try{localStorage.setItem('pb_st',JSON.stringify(st));}catch(e){}updBet();updStats();}
-function updStats(){
-  document.getElementById('wCnt').innerText=st.w;document.getElementById('lCnt').innerText=st.l;
-  var t=st.w+st.l;document.getElementById('wr').innerText=(t?Math.round(st.w/t*100):0)+'%';
-  var hl=document.getElementById('hList');hl.innerHTML='';
-  for(var i=0;i<st.h.length;i++){
-    var it=st.h[i],r=document.createElement('div');r.className='h-row';
-r.innerHTML=''+it.p+' (#'+it.s+')'+(it.w?'+':'-')+' $'+it.a+'';
-hl.appendChild(r);
-}
-}
-function getSig(){
-var btn=document.getElementById('sigBtn');btn.innerText='АНАЛІЗ...';btn.disabled=true;
-fetch('/api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair:pair,timeframe:tf})})
-.then(function(r){return r.json();})
-.then(function(d){
-document.getElementById('resBox').style.display='block';
-document.getElementById('rTitle').innerText=pair+' • '+tf;
-var u=d.direction==='UP',a=document.getElementById('rArr'),dir=document.getElementById('rDir');
-a.innerText=u?'⬆':'⬇';a.className='arr '+(u?'up':'dn');
-dir.innerText=u?'ВГОРУ (CALL)':'ВНИЗ (PUT)';dir.className=u?'up':'dn';
-document.getElementById('rDesc').innerText=d.reason||'';
-btn.innerText='ОТРИМАТИ СИГНАЛ';btn.disabled=false;
-}).catch(function(){
-alert('Помилка мережі');btn.innerText='ОТРИМАТИ СИГНАЛ';btn.disabled=false;
-});
-}
-var c=document.getElementById('bg'),ctx=c.getContext('2d');
-c.width=window.innerWidth;c.height=window.innerHeight;
-var y=c.height*0.55;
-for(var i=0;i<Math.ceil(c.width/22);i++){
-var g=Math.random()>.48,bh=20+Math.random()60,x=i22;
-ctx.strokeStyle=g?'rgba(0,230,118,.14)':'rgba(255,61,87,.14)';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;
-ctx.beginPath();ctx.moveTo(x+7,y-15);ctx.lineTo(x+7,y+bh+15);ctx.stroke();ctx.fillRect(x,y,14,bh);
-y+=(g?-1:1)*Math.random()*30;if(y<100)y=150;if(y>c.height-150)y=c.height-200;
-}
-drawPairs(P.OTC);updStats();
+var c='OTC',p='EUR/USD OTC',t='1 мин',st=0,w=0,l=0;
+function rnd(a){grid.innerHTML=a.map(x=>'<div class="tile'+(x==p?' sel':'')+'" onclick="pk(this)">'+x+'</div>').join('');}
+function pk(e){p=e.innerText;ap.innerText=p;document.querySelectorAll('.tile').forEach(x=>x.classList.remove('sel'));e.classList.add('sel');}
+function cat(k,e){c=k;document.querySelectorAll('.cat').forEach(x=>x.classList.remove('act'));e.classList.add('act');q.value='';rnd(D[k]);}
+function srch(){var v=q.value.toUpperCase();rnd(v?D.OTC.concat(D.FOREX,D.CRYPTO).filter(x=>x.toUpperCase().includes(v)):D[c]);}
+function tfn(k,e){t=k;document.querySelectorAll('.tf').forEach(x=>x.classList.remove('act'));e.classList.add('act');}
+function ub(){var b=+bs.value||1;bv.innerText='$'+(b*Math.pow(2,st)).toFixed(2);bl.innerText=st?'ПЕРЕКРИТТЯ (×2)':'Початкова ставка';bg.innerText=st?'Перекриття #'+st:'Крок 1';bg.style.background=st?'#ff3d57':'#f5b014';bg.style.color=st?'#fff':'#000';}
+function tr(win){var b=+bs.value||1,a=(b*Math.pow(2,st)).toFixed(2);hl.innerHTML='<div class="h-row"><span>'+p+' (#'+(st+1)+')</span><b class="'+(win?'up':'dn')+'">'+(win?'+':'-')+' $'+a+'</b></div>'+hl.innerHTML;if(win){w++;st=0;}else{l++;st++;}ub();us();}
+function us(){wc.innerText=w;lc.innerText=l;wr.innerText=(w+l?Math.round(w/(w+l)*100):0)+'%';}
+function sig(){sb.innerText='АНАЛІЗ...';sb.disabled=true;fetch('/api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair:p,timeframe:t})}).then(r=>r.json()).then(d=>{rb.style.display='block';rt.innerText=p+' • '+t;var u=d.direction=='UP';ra.innerText=u?'⬆':'⬇';ra.className='arr '+(u?'up':'dn');rd.innerText=u?'ВГОРУ (CALL)':'ВНИЗ (PUT)';rd.className=u?'up':'dn';rs.innerText=d.reason||'';sb.innerText='ОТРИМАТИ СИГНАЛ';sb.disabled=false;}).catch(()=>{alert('Помилка');sb.innerText='ОТРИМАТИ СИГНАЛ';sb.disabled=false;});}
