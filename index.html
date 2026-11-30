@@ -4,14 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Pocket Bot</title>
+<script src="https://telegram.org"></script>
+<script>
+if(window.Telegram&&window.Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}
+var D={
+  OTC:['EUR/USD OTC','GBP/USD OTC','USD/JPY OTC','USD/CHF OTC','AUD/USD OTC','USD/CAD OTC','NZD/USD OTC','EUR/GBP OTC','EUR/JPY OTC','EUR/CHF OTC','EUR/AUD OTC','EUR/CAD OTC','EUR/NZD OTC','GBP/JPY OTC','GBP/CHF OTC','GBP/AUD OTC','GBP/CAD OTC','GBP/NZD OTC','AUD/JPY OTC','AUD/CHF OTC','AUD/CAD OTC','AUD/NZD OTC','CAD/JPY OTC','CAD/CHF OTC','CHF/JPY OTC','NZD/JPY OTC','NZD/CHF OTC','NZD/CAD OTC','USD/CNH OTC','USD/MXN OTC','USD/ZAR OTC','USD/SGD OTC','USD/THB OTC','USD/TRY OTC','USD/INR OTC','USD/BRL OTC'],
+  FOREX:['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/USD','EUR/GBP','EUR/JPY','EUR/CHF','EUR/AUD','EUR/CAD','EUR/NZD','GBP/JPY','GBP/CHF','GBP/AUD','GBP/CAD','GBP/NZD','AUD/JPY','AUD/CHF','AUD/CAD','AUD/NZD','CAD/JPY','CAD/CHF','CHF/JPY','NZD/JPY','NZD/CHF','NZD/CAD'],
+  CRYPTO:['XAU/USD (Золото)','XAG/USD (Срібло)','BTC/USD','ETH/USD','SOL/USD','TON/USD','XRP/USD','BNB/USD','LTC/USD','DOGE/USD','ADA/USD','AVAX/USD']
+};
+var c='OTC',p='EUR/USD OTC',t='1 мин',st=0,w=0,l=0;
+function rnd(a){document.getElementById('grid').innerHTML=a.map(function(x){return '<button type="button" class="tile'+(x==p?' sel':'')+'" onclick="pk(this)">'+x+'</button>';}).join('');}
+function pk(e){p=e.innerText;document.getElementById('ap').innerText=p;var ts=document.querySelectorAll('.tile');for(var i=0;i<ts.length;i++)ts[i].classList.remove('sel');e.classList.add('sel');}
+function cat(k,e){c=k;var cs=document.querySelectorAll('.cat');for(var i=0;i<cs.length;i++)cs[i].classList.remove('act');e.classList.add('act');document.getElementById('q').value='';rnd(D[k]);}
+function srch(){var v=document.getElementById('q').value.toUpperCase();var all=D.OTC.concat(D.FOREX,D.CRYPTO);rnd(v?all.filter(function(x){return x.toUpperCase().indexOf(v)!==-1;}):D[c]);}
+function tfn(k,e){t=k;var ts=document.querySelectorAll('.tf');for(var i=0;i<ts.length;i++)ts[i].classList.remove('act');e.classList.add('act');}
+function ub(){var b=parseFloat(document.getElementById('bs').value)||1;document.getElementById('bv').innerText='$'+(b*Math.pow(2,st)).toFixed(2);document.getElementById('bl').innerText=st?'ПЕРЕКРИТТЯ (×2)':'Початкова ставка';var bg=document.getElementById('bg');bg.innerText=st?'Перекриття #'+st:'Крок 1';bg.style.background=st?'#ff3d57':'#f5b014';bg.style.color=st?'#fff':'#000';}
+function tr(win){var b=parseFloat(document.getElementById('bs').value)||1,a=(b*Math.pow(2,st)).toFixed(2);var hl=document.getElementById('hl');hl.innerHTML='<div class="h-row"><span>'+p+' (#'+(st+1)+')</span><b class="'+(win?'up':'dn')+'">'+(win?'+':'-')+' $'+a+'</b></div>'+hl.innerHTML;if(win){w++;st=0;}else{l++;st++;}ub();us();}
+function us(){document.getElementById('wc').innerText=w;document.getElementById('lc').innerText=l;document.getElementById('wr').innerText=(w+l?Math.round(w/(w+l)*100):0)+'%';}
+function clrAll(){w=0;l=0;st=0;document.getElementById('hl').innerHTML='';ub();us();}
+function sig(){var sb=document.getElementById('sb');sb.innerText='АНАЛІЗ...';sb.disabled=true;fetch('/api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair:p,timeframe:t})}).then(function(r){return r.json();}).then(function(d){document.getElementById('rb').style.display='block';document.getElementById('rt').innerText=p+' • '+t;var u=d.direction=='UP',ra=document.getElementById('ra'),rd=document.getElementById('rd');ra.innerText=u?'⬆':'⬇';ra.className='arr '+(u?'up':'dn');rd.innerText=u?'ВГОРУ (CALL)':'ВНИЗ (PUT)';rd.className=u?'up':'dn';document.getElementById('rs').innerText=d.reason||'';sb.innerText='ОТРИМАТИ СИГНАЛ';sb.disabled=false;}).catch(function(){alert('Помилка мережі');sb.innerText='ОТРИМАТИ СИГНАЛ';sb.disabled=false;});}
+</script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
 body{background:#0b0e14;color:#fff;padding:14px;max-width:480px;margin:0 auto}
+button{cursor:pointer;touch-action:manipulation}
 .wm{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:42px;font-weight:900;letter-spacing:5px;color:rgba(245,176,20,.06);pointer-events:none;z-index:0}
 h1{text-align:center;font-size:19px;font-weight:900;color:#f5b014;margin-bottom:10px}
 input#q{width:100%;padding:11px 14px;border-radius:12px;border:1px solid rgba(245,176,20,.4);background:#161b26;color:#fff;font-size:14px;margin-bottom:10px}
 .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.cat{background:#161b26;border:1px solid #2a303c;border-radius:12px;padding:10px 4px;text-align:center;font-size:12px;font-weight:700}
+.cat{background:#161b26;border:1px solid #2a303c;border-radius:12px;padding:10px 4px;text-align:center;font-size:12px;font-weight:700;color:#fff}
 .cat.act{background:rgba(245,176,20,.25);border-color:#f5b014;color:#f5b014}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-height:220px;overflow-y:auto;margin-bottom:10px;padding-right:2px}
 .tile{background:#231e12;border:1px solid rgba(245,176,20,.5);border-radius:10px;padding:10px 4px;text-align:center;font-size:11px;font-weight:700;color:#ffe082}
@@ -40,63 +61,26 @@ input#q{width:100%;padding:11px 14px;border-radius:12px;border:1px solid rgba(24
 .h-row{display:flex;justify-content:space-between;padding:6px 9px;border-radius:7px;background:#0b0e14;font-size:12px;margin-top:4px}
 </style>
 </head>
-<body>
+<body onload="rnd(D.OTC)">
 <div class="wm">POCKET BOT</div>
 <h1>POCKET BOT</h1>
 <input id="q" placeholder="🔍 Пошук (EUR, XAU, BTC, CAD)..." oninput="srch()">
 <div class="cats">
-  <div class="cat act" onclick="cat('OTC',this)">⚡<br>OTC (36)</div>
-  <div class="cat" onclick="cat('FOREX',this)">💱<br>Форекс (28)</div>
-  <div class="cat" onclick="cat('CRYPTO',this)">🪙<br>Крипта/Золото</div>
+  <button type="button" class="cat act" onclick="cat('OTC',this)">⚡<br>OTC (36)</button>
+  <button type="button" class="cat" onclick="cat('FOREX',this)">💱<br>Форекс (28)</button>
+  <button type="button" class="cat" onclick="cat('CRYPTO',this)">🪙<br>Крипта/Золото</button>
 </div>
-<div class="grid" id="grid">
-  <div class="tile sel" onclick="pk(this)">EUR/USD OTC</div>
-  <div class="tile" onclick="pk(this)">GBP/USD OTC</div>
-  <div class="tile" onclick="pk(this)">USD/JPY OTC</div>
-  <div class="tile" onclick="pk(this)">USD/CHF OTC</div>
-  <div class="tile" onclick="pk(this)">AUD/USD OTC</div>
-  <div class="tile" onclick="pk(this)">USD/CAD OTC</div>
-  <div class="tile" onclick="pk(this)">NZD/USD OTC</div>
-  <div class="tile" onclick="pk(this)">EUR/GBP OTC</div>
-  <div class="tile" onclick="pk(this)">EUR/JPY OTC</div>
-  <div class="tile" onclick="pk(this)">EUR/CHF OTC</div>
-  <div class="tile" onclick="pk(this)">EUR/AUD OTC</div>
-  <div class="tile" onclick="pk(this)">EUR/CAD OTC</div>
-  <div class="tile" onclick="pk(this)">EUR/NZD OTC</div>
-  <div class="tile" onclick="pk(this)">GBP/JPY OTC</div>
-  <div class="tile" onclick="pk(this)">GBP/CHF OTC</div>
-  <div class="tile" onclick="pk(this)">GBP/AUD OTC</div>
-  <div class="tile" onclick="pk(this)">GBP/CAD OTC</div>
-  <div class="tile" onclick="pk(this)">GBP/NZD OTC</div>
-  <div class="tile" onclick="pk(this)">AUD/JPY OTC</div>
-  <div class="tile" onclick="pk(this)">AUD/CHF OTC</div>
-  <div class="tile" onclick="pk(this)">AUD/CAD OTC</div>
-  <div class="tile" onclick="pk(this)">AUD/NZD OTC</div>
-  <div class="tile" onclick="pk(this)">CAD/JPY OTC</div>
-  <div class="tile" onclick="pk(this)">CAD/CHF OTC</div>
-  <div class="tile" onclick="pk(this)">CHF/JPY OTC</div>
-  <div class="tile" onclick="pk(this)">NZD/JPY OTC</div>
-  <div class="tile" onclick="pk(this)">NZD/CHF OTC</div>
-  <div class="tile" onclick="pk(this)">NZD/CAD OTC</div>
-  <div class="tile" onclick="pk(this)">USD/CNH OTC</div>
-  <div class="tile" onclick="pk(this)">USD/MXN OTC</div>
-  <div class="tile" onclick="pk(this)">USD/ZAR OTC</div>
-  <div class="tile" onclick="pk(this)">USD/SGD OTC</div>
-  <div class="tile" onclick="pk(this)">USD/THB OTC</div>
-  <div class="tile" onclick="pk(this)">USD/TRY OTC</div>
-  <div class="tile" onclick="pk(this)">USD/INR OTC</div>
-  <div class="tile" onclick="pk(this)">USD/BRL OTC</div>
-</div>
+<div class="grid" id="grid"></div>
 <div class="box">
   <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px">
     <span style="color:#8b949e">Актив:</span><strong id="ap" style="color:#f5b014">EUR/USD OTC</strong>
   </div>
   <div class="tfs">
-    <button class="tf act" onclick="tfn('1 мин',this)">1 хв</button>
-    <button class="tf" onclick="tfn('5 мин',this)">5 хв</button>
-    <button class="tf" onclick="tfn('15 мин',this)">15 хв</button>
+    <button type="button" class="tf act" onclick="tfn('1 мин',this)">1 хв</button>
+    <button type="button" class="tf" onclick="tfn('5 мин',this)">5 хв</button>
+    <button type="button" class="tf" onclick="tfn('15 мин',this)">15 хв</button>
   </div>
-  <button class="btn" id="sb" onclick="sig()">ОТРИМАТИ СИГНАЛ</button>
+  <button type="button" class="btn" id="sb" onclick="sig()">ОТРИМАТИ СИГНАЛ</button>
   <div class="res" id="rb">
     <div id="rt" style="font-size:12px;color:#8b949e"></div>
     <div class="arr" id="ra">⬆</div>
@@ -112,14 +96,14 @@ input#q{width:100%;padding:11px 14px;border-radius:12px;border:1px solid rgba(24
     <div class="badge" id="bg">Крок 1</div>
   </div>
   <div class="btns">
-    <button class="b-win" onclick="tr(1)">➕ ПЛЮС</button>
-    <button class="b-los" onclick="tr(0)">➖ МІНУС (×2)</button>
+    <button type="button" class="b-win" onclick="tr(1)">➕ ПЛЮС</button>
+    <button type="button" class="b-los" onclick="tr(0)">➖ МІНУС (×2)</button>
   </div>
 </div>
 <div class="box">
   <div style="display:flex;justify-content:space-between;margin-bottom:8px">
     <strong style="font-size:13px;color:#f5b014">📊 Підсумок дня</strong>
-    <button onclick="w=0;l=0;st=0;hl.innerHTML='';ub();us()" style="background:#222;border:none;color:#aaa;padding:4px 8px;border-radius:6px;font-size:11px">Скинути</button>
+    <button type="button" onclick="clrAll()" style="background:#222;border:none;color:#aaa;padding:4px 8px;border-radius:6px;font-size:11px">Скинути</button>
   </div>
   <div class="stats">
     <div class="st"><b class="up" id="wc">0</b><small>Плюсів (+)</small></div>
@@ -128,19 +112,5 @@ input#q{width:100%;padding:11px 14px;border-radius:12px;border:1px solid rgba(24
   </div>
   <div id="hl"></div>
 </div>
-<script>
-var D={
-  OTC:['EUR/USD OTC','GBP/USD OTC','USD/JPY OTC','USD/CHF OTC','AUD/USD OTC','USD/CAD OTC','NZD/USD OTC','EUR/GBP OTC','EUR/JPY OTC','EUR/CHF OTC','EUR/AUD OTC','EUR/CAD OTC','EUR/NZD OTC','GBP/JPY OTC','GBP/CHF OTC','GBP/AUD OTC','GBP/CAD OTC','GBP/NZD OTC','AUD/JPY OTC','AUD/CHF OTC','AUD/CAD OTC','AUD/NZD OTC','CAD/JPY OTC','CAD/CHF OTC','CHF/JPY OTC','NZD/JPY OTC','NZD/CHF OTC','NZD/CAD OTC','USD/CNH OTC','USD/MXN OTC','USD/ZAR OTC','USD/SGD OTC','USD/THB OTC','USD/TRY OTC','USD/INR OTC','USD/BRL OTC'],
-  FOREX:['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/USD','EUR/GBP','EUR/JPY','EUR/CHF','EUR/AUD','EUR/CAD','EUR/NZD','GBP/JPY','GBP/CHF','GBP/AUD','GBP/CAD','GBP/NZD','AUD/JPY','AUD/CHF','AUD/CAD','AUD/NZD','CAD/JPY','CAD/CHF','CHF/JPY','NZD/JPY','NZD/CHF','NZD/CAD'],
-  CRYPTO:['XAU/USD (Золото)','XAG/USD (Срібло)','BTC/USD','ETH/USD','SOL/USD','TON/USD','XRP/USD','BNB/USD','LTC/USD','DOGE/USD','ADA/USD','AVAX/USD']
-};
-var c='OTC',p='EUR/USD OTC',t='1 мин',st=0,w=0,l=0;
-function rnd(a){grid.innerHTML=a.map(x=>'<div class="tile'+(x==p?' sel':'')+'" onclick="pk(this)">'+x+'</div>').join('');}
-function pk(e){p=e.innerText;ap.innerText=p;document.querySelectorAll('.tile').forEach(x=>x.classList.remove('sel'));e.classList.add('sel');}
-function cat(k,e){c=k;document.querySelectorAll('.cat').forEach(x=>x.classList.remove('act'));e.classList.add('act');q.value='';rnd(D[k]);}
-function srch(){var v=q.value.toUpperCase();rnd(v?D.OTC.concat(D.FOREX,D.CRYPTO).filter(x=>x.toUpperCase().includes(v)):D[c]);}
-function tfn(k,e){t=k;document.querySelectorAll('.tf').forEach(x=>x.classList.remove('act'));e.classList.add('act');}
-function ub(){var b=+bs.value||1;bv.innerText='$'+(b*Math.pow(2,st)).toFixed(2);bl.innerText=st?'ПЕРЕКРИТТЯ (×2)':'Початкова ставка';bg.innerText=st?'Перекриття #'+st:'Крок 1';bg.style.background=st?'#ff3d57':'#f5b014';bg.style.color=st?'#fff':'#000';}
-function tr(win){var b=+bs.value||1,a=(b*Math.pow(2,st)).toFixed(2);hl.innerHTML='<div class="h-row"><span>'+p+' (#'+(st+1)+')</span><b class="'+(win?'up':'dn')+'">'+(win?'+':'-')+' $'+a+'</b></div>'+hl.innerHTML;if(win){w++;st=0;}else{l++;st++;}ub();us();}
-function us(){wc.innerText=w;lc.innerText=l;wr.innerText=(w+l?Math.round(w/(w+l)*100):0)+'%';}
-function sig(){sb.innerText='АНАЛІЗ...';sb.disabled=true;fetch('/api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair:p,timeframe:t})}).then(r=>r.json()).then(d=>{rb.style.display='block';rt.innerText=p+' • '+t;var u=d.direction=='UP';ra.innerText=u?'⬆':'⬇';ra.className='arr '+(u?'up':'dn');rd.innerText=u?'ВГОРУ (CALL)':'ВНИЗ (PUT)';rd.className=u?'up':'dn';rs.innerText=d.reason||'';sb.innerText='ОТРИМАТИ СИГНАЛ';sb.disabled=false;}).catch(()=>{alert('Помилка');sb.innerText='ОТРИМАТИ СИГНАЛ';sb.disabled=false;});}
+</body>
+</html>
