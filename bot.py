@@ -13,6 +13,7 @@ TD_API_KEY = os.environ.get('TD_API_KEY', '990caaa3ded14a8a8e705f879929f386').st
 WEBAPP_URL = 'https://onrender.com'
 
 
+
 bot = telebot.TeleBot(TG_TOKEN)
 app = Flask(__name__)
 
