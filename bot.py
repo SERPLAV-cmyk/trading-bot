@@ -112,12 +112,12 @@ def analyze_smc(df):
         s_sc += 2.5
 
     return up, dn, b_sc, s_sc
-
-
 def get_candles(pair, tf):
-        clean = pair.replace(' OTC', '').split(' (').strip()
-
+    clean = pair.replace(' OTC', '').split(' (').strip()
     gran = {'1 мин': 60, '5 мин': 300, '15 мин': 900}.get(tf, 300)
+
+
+
     if 'OTC' not in pair:
         td_tf = {'1 мин': '1min', '5 мин': '5min', '15 мин': '15min'}.get(tf, '5min')
         r = requests.get('https://twelvedata.com',
