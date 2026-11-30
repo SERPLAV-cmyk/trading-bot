@@ -10,9 +10,7 @@ from telebot import types
 
 TG_TOKEN = os.environ.get('TG_TOKEN', '9041060500:AAGphGa-YXc8FUIcYrgZ91-AIFLu2_cp9tw').strip()
 TD_API_KEY = os.environ.get('TD_API_KEY', '990caaa3ded14a8a8e705f879929f386').strip()
-WEBAPP_URL = 'https://onrender.com'
-
-
+WEBAPP_URL = os.environ.get('RENDER_EXTERNAL_URL', 'https://trading-bot-hwe7.onrender.com').strip()
 
 bot = telebot.TeleBot(TG_TOKEN)
 app = Flask(__name__)
@@ -112,32 +110,54 @@ def analyze_smc(df):
         s_sc += 2.5
 
     return up, dn, b_sc, s_sc
+
+
 def get_candles(pair, tf):
     clean = pair.replace(' OTC', '').replace(' (Золото)', '').replace(' (Срібло)', '').strip()
-    gran = {'1 мин': 60, '5 мин': 300, '15 мин': 900}.get(tf, 300)
-
-
+    gran = {'1 хв': 60, '5 хв': 300, '15 хв': 900, '1 мин': 60, '5 мин': 300, '15 мин': 900}.get(tf, 300)
 
     if 'OTC' not in pair:
-        td_tf = {'1 мин': '1min', '5 мин': '5min', '15 мин': '15min'}.get(tf, '5min')
-        r = requests.get('https://twelvedata.com',
-                         params={'symbol': clean, 'interval': td_tf, 'outputsize': 210, 'apikey': TD_API_KEY}, timeout=8).json()
-        if 'values' in r:
-            df = pd.DataFrame(r['values']).iloc[::-1].reset_index(drop=True)
-            for col in ['open', 'high', 'low', 'close']:
-                df[col] = df[col].astype(float)
-            df['vol'] = 100.0
-            return df
+        td_tf = {'1 хв': '1min', '5 хв': '5min', '15 хв': '15min', '1 мин': '1min', '5 мин': '5min', '15 мин': '15min'}.get(tf, '5min')
+        try:
+            r = requests.get(
+                'https://twelvedata.com',
+                params={'symbol': clean, 'interval': td_tf, 'outputsize': 210, 'apikey': TD_API_KEY},
+                timeout=8
+            ).json()
+            if 'values' in r:
+                df = pd.DataFrame(r['values']).iloc[::-1].reset_index(drop=True)
+                for col in ['open', 'high', 'low', 'close']:
+                    df[col] = df[col].astype(float)
+                df['vol'] = 100.0
+                return df
+        except Exception as e:
+            print(f"TwelveData error: {e}")
 
-    smap = {'EUR/USD': 'BTC-USD', 'GBP/USD': 'ETH-USD', 'USD/JPY': 'SOL-USD', 'XAU/USD': 'PAXG-USD', 'ETH/USD': 'ETH-USD'}
+    smap = {
+        'EUR/USD': 'BTC-USD',
+        'GBP/USD': 'ETH-USD',
+        'USD/JPY': 'SOL-USD',
+        'XAU/USD': 'PAXG-USD',
+        'ETH/USD': 'ETH-USD',
+        'AUD/USD': 'ADA-USD',
+        'USD/CAD': 'XRP-USD',
+        'USD/CHF': 'LINK-USD'
+    }
     sym = smap.get(clean, 'BTC-USD')
-    rows = requests.get(f'https://coinbase.com{sym}/candles',
-                        params={'granularity': gran}, headers={'User-Agent': 'Mozilla/5.0'}, timeout=8).json()
-    if isinstance(rows, list) and len(rows) > 35:
-        df = pd.DataFrame(rows[:210][::-1], columns=['time', 'low', 'high', 'open', 'close', 'vol'])
-        for col in ['open', 'high', 'low', 'close', 'vol']:
-            df[col] = df[col].astype(float)
-        return df
+    try:
+        rows = requests.get(
+            f'https://coinbase.com{sym}/candles',
+            params={'granularity': gran},
+            headers={'User-Agent': 'Mozilla/5.0'},
+            timeout=8
+        ).json()
+        if isinstance(rows, list) and len(rows) > 35:
+            df = pd.DataFrame(rows[:210][::-1], columns=['time', 'low', 'high', 'open', 'close', 'vol'])
+            for col in ['open', 'high', 'low', 'close', 'vol']:
+                df[col] = df[col].astype(float)
+            return df
+    except Exception as e:
+        print(f"Coinbase error: {e}")
     return None
 
 
@@ -145,7 +165,7 @@ def get_candles(pair, tf):
 def api_signal():
     data = request.get_json(silent=True) or {}
     pair = data.get('pair', 'EUR/USD OTC')
-    tf = data.get('timeframe', '1 мин')
+    tf = data.get('timeframe', '1 хв')
     df = get_candles(pair, tf)
     if df is None or len(df) < 35:
         return jsonify({'direction': 'UP', 'reason': 'Очікування котирувань'})
