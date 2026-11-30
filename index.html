@@ -43,7 +43,8 @@
     <div class="tab active" id="tab-otc" onclick="setMarket('otc')">🔥 OTC (24/7)</div>
     <div class="tab" id="tab-forex" onclick="setMarket('forex')">🏦 FOREX</div>
   </div>
-
+<span class="label">Ваш баланс депозита ($)</span>
+    <input type="number" id="user-balance" value="100" min="1" style="width: 100%; background: #0b0e14; color: #00e676; border: 1px solid #2b313f; padding: 10px 12px; border-radius: 10px; font-size: 16px; font-weight: 700; margin-bottom: 12px;">
   <div class="card">
     <span class="label">Выберите валютную пару</span>
     <select id="pair-select"></select>
@@ -149,6 +150,9 @@
           loader.style.display = 'none';
           btn.disabled = false;
           if (xhr.status === 200) {
+            document.getElementById('res-conf').innerHTML = data.css_class === 'wait'
+        ? 'Опасный рынок (боковик)'
+        : ('Вероятность: ' + data.confidence + '%<br><span style="font-size:13px; color:#00e676;">' + data.stake_info + '</span>');
             var data = JSON.parse(xhr.responseText);
             if (data.error) { alert(data.error); return; }
             document.getElementById('res-header').textContent = pair + ' • ' + data.tf_label;
@@ -168,7 +172,8 @@
           }
         }
       };
-      xhr.send(JSON.stringify({ pair: pair, tf: currentTf, market: currentMarket }));
+      var bal = document.getElementById('user-balance').value || 100;
+      xhr.send(JSON.stringify({ pair: pair, tf: currentTf, market: currentMarket, balance: bal }));
     }
 
     renderPairs();
