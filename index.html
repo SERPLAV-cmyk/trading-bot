@@ -4,29 +4,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Pocket Bot</title>
-<script src="https://telegram.org"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
 body{background:#0b0e14;color:#fff;min-height:100vh;overflow-x:hidden}
 #bg{position:fixed;inset:0;z-index:0;pointer-events:none}
 .wm{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:42px;font-weight:900;letter-spacing:5px;color:rgba(245,176,20,.06);white-space:nowrap;z-index:0;pointer-events:none}
-.wrap{position:relative;z-index:1;padding:14px;max-width:480px;margin:0 auto}
+.wrap{position:relative;z-index:5;padding:14px;max-width:480px;margin:0 auto}
 h1{text-align:center;font-size:19px;font-weight:900;color:#f5b014;letter-spacing:1.5px;margin-bottom:10px}
 .srch{position:relative;margin-bottom:10px}
-.srch input{width:100%;padding:11px 14px 11px 36px;border-radius:12px;border:1px solid rgba(245,176,20,.35);background:rgba(22,27,38,.92);color:#fff;font-size:14px;outline:none}
+.srch input{width:100%;padding:11px 14px 11px 36px;border-radius:12px;border:1px solid rgba(245,176,20,.35);background:#161b26;color:#fff;font-size:14px;outline:none}
 .srch span{position:absolute;left:12px;top:50%;transform:translateY(-50%)}
 .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.cat{background:rgba(22,27,38,.92);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 4px;text-align:center;cursor:pointer;font-size:12px;font-weight:700}
+.cat{background:#161b26;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 4px;text-align:center;cursor:pointer;font-size:12px;font-weight:700}
 .cat b{display:block;font-size:18px;margin-bottom:3px}
-.cat.act{background:rgba(245,176,20,.2);border-color:#f5b014;color:#f5b014}
+.cat.act{background:rgba(245,176,20,.25);border-color:#f5b014;color:#f5b014}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-height:175px;overflow-y:auto;margin-bottom:10px}
-.tile{background:linear-gradient(145deg,#262013,#161821);border:1px solid rgba(245,176,20,.4);border-radius:10px;padding:9px 4px;text-align:center;font-size:11px;font-weight:700;color:#ffe082;cursor:pointer}
+.tile{background:linear-gradient(145deg,#2a2212,#161821);border:1px solid rgba(245,176,20,.5);border-radius:10px;padding:10px 4px;text-align:center;font-size:11px;font-weight:700;color:#ffe082;cursor:pointer}
 .tile.sel{background:linear-gradient(135deg,#f5b014,#d48806);color:#0b0e14;border-color:#fff}
-.box{background:rgba(22,27,38,.92);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:13px;margin-bottom:10px}
+.box{background:#161b26;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:13px;margin-bottom:10px}
 .tfs{display:flex;gap:7px;margin-bottom:10px}
-.tf{flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#8b949e;font-weight:700;cursor:pointer}
+.tf{flex:1;padding:9px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#8b949e;font-weight:700;cursor:pointer}
 .tf.act{border-color:#f5b014;color:#f5b014;background:rgba(245,176,20,.15)}
-.btn{width:100%;padding:13px;border-radius:11px;border:none;background:linear-gradient(90deg,#f5b014,#ffca28);color:#0b0e14;font-size:14px;font-weight:900;cursor:pointer}
+.btn{width:100%;padding:14px;border-radius:11px;border:none;background:linear-gradient(90deg,#f5b014,#ffca28);color:#0b0e14;font-size:14px;font-weight:900;cursor:pointer}
 .res{display:none;margin-top:10px;padding:10px;border-radius:10px;background:#0b0e14;border:1px solid rgba(255,255,255,.1);text-align:center}
 .arr{font-size:44px;line-height:1;margin:4px 0}
 .up{color:#00e676}.dn{color:#ff3d57}
@@ -36,7 +35,7 @@ h1{text-align:center;font-size:19px;font-weight:900;color:#f5b014;letter-spacing
 .bet-val{font-size:21px;font-weight:900;margin:2px 0}
 .badge{display:inline-block;background:#f5b014;color:#000;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.b-win,.b-los{padding:11px;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer}
+.b-win,.b-los{padding:12px;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer}
 .b-win{border:1px solid #00e676;background:rgba(0,230,118,.18);color:#00e676}
 .b-los{border:1px solid #ff3d57;background:rgba(255,61,87,.18);color:#ff3d57}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:8px}
@@ -64,11 +63,11 @@ h1{text-align:center;font-size:19px;font-weight:900;color:#f5b014;letter-spacing
       <span style="color:#8b949e">Актив:</span><strong id="curPair" style="color:#f5b014">EUR/USD OTC</strong>
     </div>
     <div class="tfs">
-      <button class="tf act" onclick="setTf('1 мин',this)">1 хв</button>
-      <button class="tf" onclick="setTf('5 мин',this)">5 хв</button>
-      <button class="tf" onclick="setTf('15 мин',this)">15 хв</button>
+      <button type="button" class="tf act" onclick="setTf('1 мин',this)">1 хв</button>
+      <button type="button" class="tf" onclick="setTf('5 мин',this)">5 хв</button>
+      <button type="button" class="tf" onclick="setTf('15 мин',this)">15 хв</button>
     </div>
-    <button class="btn" id="sigBtn" onclick="getSig()">ОТРИМАТИ СИГНАЛ</button>
+    <button type="button" class="btn" id="sigBtn" onclick="getSig()">ОТРИМАТИ СИГНАЛ</button>
     <div class="res" id="resBox">
       <div id="rTitle" style="font-size:12px;color:#8b949e"></div>
       <div class="arr" id="rArr">⬆</div>
@@ -84,14 +83,14 @@ h1{text-align:center;font-size:19px;font-weight:900;color:#f5b014;letter-spacing
       <div class="badge" id="bStep">Крок 1</div>
     </div>
     <div class="btns">
-      <button class="b-win" onclick="addTrade(true)">➕ ПЛЮС</button>
-      <button class="b-los" onclick="addTrade(false)">➖ МІНУС (×2)</button>
+      <button type="button" class="b-win" onclick="addTrade(true)">➕ ПЛЮС</button>
+      <button type="button" class="b-los" onclick="addTrade(false)">➖ МІНУС (×2)</button>
     </div>
   </div>
   <div class="box">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <strong style="font-size:13px;color:#f5b014">📊 Підсумок дня</strong>
-      <button onclick="clrDay()" style="background:#222;border:none;color:#aaa;padding:4px 8px;border-radius:6px;font-size:11px">Скинути</button>
+      <button type="button" onclick="clrDay()" style="background:#222;border:none;color:#aaa;padding:4px 8px;border-radius:6px;font-size:11px">Скинути</button>
     </div>
     <div class="stats">
       <div class="st"><b class="up" id="wCnt">0</b><small>Плюсів (+)</small></div>
@@ -102,23 +101,48 @@ h1{text-align:center;font-size:19px;font-weight:900;color:#f5b014;letter-spacing
   </div>
 </div>
 <script>
-if(window.Telegram&&window.Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}
-const P={
+var P={
   OTC:['EUR/USD OTC','GBP/USD OTC','USD/JPY OTC','AUD/CAD OTC','NZD/USD OTC','USD/CHF OTC','EUR/JPY OTC','GBP/JPY OTC','AUD/USD OTC','EUR/GBP OTC','CAD/JPY OTC','CHF/JPY OTC'],
   FOREX:['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/USD','EUR/GBP','EUR/JPY','GBP/JPY','AUD/JPY','EUR/AUD'],
   CRYPTO:['XAU/USD (Золото)','XAG/USD (Срібло)','BTC/USD','ETH/USD','SOL/USD','TON/USD','XRP/USD','BNB/USD','LTC/USD']
 };
-let cat='OTC',pair='EUR/USD OTC',tf='1 мин',step=0,st={w:0,l:0,h:[]};
-try{let s=localStorage.getItem('pb_st');if(s)st=JSON.parse(s);}catch(e){}
+var cat='OTC',pair='EUR/USD OTC',tf='1 мин',step=0,st={w:0,l:0,h:[]};
+try{var s=localStorage.getItem('pb_st');if(s)st=JSON.parse(s);}catch(e){}
+
 function drawPairs(a){
-  let g=document.getElementById('grid');g.innerHTML='';
-  a.forEach(p=>{let d=document.createElement('div');d.className='tile'+(p===pair?' sel':'');d.innerText=p;d.onclick=()=>{pair=p;document.getElementById('curPair').innerText=p;drawPairs(a);};g.appendChild(d);});
+  var g=document.getElementById('grid');g.innerHTML='';
+  for(var i=0;i<a.length;i++){
+    (function(p){
+      var d=document.createElement('div');
+      d.className='tile'+(p===pair?' sel':'');d.innerText=p;
+      d.onclick=function(){pair=p;document.getElementById('curPair').innerText=p;drawPairs(a);};
+      g.appendChild(d);
+    })(a[i]);
+  }
 }
-function setCat(c,e){cat=c;document.querySelectorAll('.cat').forEach(x=>x.classList.remove('act'));e.classList.add('act');document.getElementById('q').value='';drawPairs(P[c]);}
-function doSearch(){let v=document.getElementById('q').value.trim().toUpperCase();drawPairs(v?[...P.OTC,...P.FOREX,...P.CRYPTO].filter(x=>x.toUpperCase().includes(v)):P[cat]);}
-function setTf(t,e){tf=t;document.querySelectorAll('.tf').forEach(x=>x.classList.remove('act'));e.classList.add('act');}
+function setCat(c,e){
+  cat=c;
+  var cs=document.querySelectorAll('.cat');
+  for(var i=0;i<cs.length;i++)cs[i].classList.remove('act');
+  e.classList.add('act');
+  document.getElementById('q').value='';
+  drawPairs(P[c]);
+}
+function doSearch(){
+  var v=document.getElementById('q').value.trim().toUpperCase();
+  if(!v)return drawPairs(P[cat]);
+  var all=P.OTC.concat(P.FOREX,P.CRYPTO),res=[];
+  for(var i=0;i<all.length;i++)if(all[i].toUpperCase().indexOf(v)!==-1)res.push(all[i]);
+  drawPairs(res);
+}
+function setTf(t,e){
+  tf=t;
+  var ts=document.querySelectorAll('.tf');
+  for(var i=0;i<ts.length;i++)ts[i].classList.remove('act');
+  e.classList.add('act');
+}
 function updBet(){
-  let b=parseFloat(document.getElementById('base').value)||1;
+  var b=parseFloat(document.getElementById('base').value)||1;
   document.getElementById('bVal').innerText='$'+(b*Math.pow(2,step)).toFixed(2);
   document.getElementById('bLbl').innerText=step?'ПЕРЕКРИТТЯ (×2)':'Початкова ставка';
   document.getElementById('bStep').innerText=step?'Перекриття #'+step:'Крок 1';
@@ -127,7 +151,7 @@ function updBet(){
 }
 function rstStep(){step=0;updBet();}
 function addTrade(w){
-  let b=parseFloat(document.getElementById('base').value)||1,a=(b*Math.pow(2,step)).toFixed(2);
+  var b=parseFloat(document.getElementById('base').value)||1,a=(b*Math.pow(2,step)).toFixed(2);
   if(w){st.w++;st.h.unshift({w:1,p:pair,a:a,s:step+1});step=0;}else{st.l++;st.h.unshift({w:0,p:pair,a:a,s:step+1});step++;}
   if(st.h.length>25)st.h.pop();
   try{localStorage.setItem('pb_st',JSON.stringify(st));}catch(e){}
@@ -136,33 +160,37 @@ function addTrade(w){
 function clrDay(){st={w:0,l:0,h:[]};step=0;try{localStorage.setItem('pb_st',JSON.stringify(st));}catch(e){}updBet();updStats();}
 function updStats(){
   document.getElementById('wCnt').innerText=st.w;document.getElementById('lCnt').innerText=st.l;
-  let t=st.w+st.l;document.getElementById('wr').innerText=(t?Math.round(st.w/t*100):0)+'%';
-  let hl=document.getElementById('hList');hl.innerHTML='';
-  st.h.forEach(i=>{let r=document.createElement('div');r.className='h-row';r.innerHTML=`<span>${i.p} (#${i.s})</span><b class="${i.w?'up':'dn'}">${i.w?'+':'-'} $${i.a}</b>`;hl.appendChild(r);});
+  var t=st.w+st.l;document.getElementById('wr').innerText=(t?Math.round(st.w/t*100):0)+'%';
+  var hl=document.getElementById('hList');hl.innerHTML='';
+  for(var i=0;i<st.h.length;i++){
+    var it=st.h[i],r=document.createElement('div');r.className='h-row';
+r.innerHTML=''+it.p+' (#'+it.s+')'+(it.w?'+':'-')+' $'+it.a+'';
+hl.appendChild(r);
 }
-async function getSig(){
-  let btn=document.getElementById('sigBtn');btn.innerText='АНАЛІЗ...';btn.disabled=true;
-  try{
-let r=await fetch('/api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair:pair,timeframe:tf})});
-let d=await r.json();
+}
+function getSig(){
+var btn=document.getElementById('sigBtn');btn.innerText='АНАЛІЗ...';btn.disabled=true;
+fetch('/api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair:pair,timeframe:tf})})
+.then(function(r){return r.json();})
+.then(function(d){
 document.getElementById('resBox').style.display='block';
 document.getElementById('rTitle').innerText=pair+' • '+tf;
-let u=d.direction==='UP',a=document.getElementById('rArr'),dir=document.getElementById('rDir');
+var u=d.direction==='UP',a=document.getElementById('rArr'),dir=document.getElementById('rDir');
 a.innerText=u?'⬆':'⬇';a.className='arr '+(u?'up':'dn');
 dir.innerText=u?'ВГОРУ (CALL)':'ВНИЗ (PUT)';dir.className=u?'up':'dn';
 document.getElementById('rDesc').innerText=d.reason||'';
-}catch(e){alert('Помилка мережі');}
 btn.innerText='ОТРИМАТИ СИГНАЛ';btn.disabled=false;
+}).catch(function(){
+alert('Помилка мережі');btn.innerText='ОТРИМАТИ СИГНАЛ';btn.disabled=false;
+});
 }
-(function(){
-let c=document.getElementById('bg'),ctx=c.getContext('2d');
+var c=document.getElementById('bg'),ctx=c.getContext('2d');
 c.width=window.innerWidth;c.height=window.innerHeight;
-let y=c.height*0.55;
-for(let i=0;i<Math.ceil(c.width/22);i++){
-let g=Math.random()>.48,bh=20+Math.random()60,x=i22;
+var y=c.height*0.55;
+for(var i=0;i<Math.ceil(c.width/22);i++){
+var g=Math.random()>.48,bh=20+Math.random()60,x=i22;
 ctx.strokeStyle=g?'rgba(0,230,118,.14)':'rgba(255,61,87,.14)';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;
 ctx.beginPath();ctx.moveTo(x+7,y-15);ctx.lineTo(x+7,y+bh+15);ctx.stroke();ctx.fillRect(x,y,14,bh);
 y+=(g?-1:1)*Math.random()*30;if(y<100)y=150;if(y>c.height-150)y=c.height-200;
 }
-})();
 drawPairs(P.OTC);updStats();
