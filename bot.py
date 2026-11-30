@@ -17,24 +17,24 @@ TOP8 = ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'NZD/U
 def home():
     with open('index.html', 'r', encoding='utf-8') as f:
         return f.read()
-
 def get_candles(pair, tf):
     td_tf = {'1 мин': '1min', '5 мин': '5min', '15 мин': '15min'}.get(tf, '5min')
     try:
-        r = requests.get('https://twelvedata.com', params={'symbol': pair, 'interval': td_tf, 'outputsize': 210, 'apikey': TD_API_KEY}, timeout=8).json()
+        r = requests.get('https://twelvedata.com', params={'symbol': pair, 'interval': td_tf, 'outputsize': 120, 'apikey': TD_API_KEY}, timeout=10).json()
         if 'values' in r:
             df = pd.DataFrame(r['values']).iloc[::-1].reset_index(drop=True)
             for col in ['open', 'high', 'low', 'close']:
                 df[col] = df[col].astype(float)
-            return df
-    except Exception:
-        pass
-    return None
+            return df, None
+        return None, r.get('message', 'Немає даних від API')
+    except Exception as e:
+        return None, str(e)
+
 
 def evaluate_pair(pair, tf):
-    df = get_candles(pair, tf)
+    df, err = get_candles(pair, tf)
     if df is None or len(df) < 35:
-        return {'pair': pair, 'direction': 'WAIT', 'confidence': 0, 'reason': 'Рынок закрыт или нет данных'}
+        return {'pair': pair, 'direction': 'WAIT', 'confidence': 0, 'reason': err or 'Мало свічок'}
 
     c, h, l = df['close'], df['high'], df['low']
     d = c.diff()
