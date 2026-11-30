@@ -33,7 +33,7 @@ rnd();cal();if(window.Telegram&&window.Telegram.WebApp){try{Telegram.WebApp.read
 """
 @app.route('/')
 def home():
-return HTML
+    return HTML
 def get_candles(pair, tf):
 td_tf = {'1 мин': '1min', '5 мин': '5min', '15 мин': '15min'}.get(tf, '5min')
 try:
