@@ -14,12 +14,12 @@ h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:
 .tab-view{display:none}
 .tab-view.open{display:block}
 .panel{background:#161b26;border:1px solid #232936;border-radius:14px;padding:14px;margin-bottom:12px}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
-.card{background:#161b26;border:2px solid #2a303c;border-radius:14px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:78px}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px;max-height:310px;overflow-y:auto;padding-right:4px}
+.card{background:#161b26;border:2px solid #2a303c;border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70px}
 .card.active{border-color:#f5b014;background:rgba(245,176,20,.15)}
-.card-title{font-size:16px;font-weight:900;margin-bottom:4px}
+.card-title{font-size:15px;font-weight:900;margin-bottom:4px}
 .card-note{font-size:11px;color:#8b949e}
-.card-badge{font-size:13px;font-weight:800;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.35)}
+.card-badge{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.35)}
 .btn-scan{width:100%;padding:12px;border-radius:12px;border:1px solid #f5b014;background:rgba(245,176,20,.12);color:#f5b014;font-size:13px;font-weight:800;margin-bottom:12px}
 .tf-row{display:flex;gap:8px;margin-bottom:12px}
 .tf-item{flex:1;padding:10px;border-radius:10px;border:1px solid #2a303c;background:#0b0e14;color:#8b949e;font-weight:700;font-size:13px}
@@ -82,8 +82,8 @@ h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:
 </div>
 
 <div id="tab-trade" class="tab-view open">
-  <h1>📊 ТОРГОВЫЕ СИГНАЛЫ</h1>
-  <button type="button" class="btn-scan" id="scanTrigger">🔍 СКАНИРОВАТЬ ПАРЫ (%)</button>
+  <h1>📊 ТОРГОВЫЕ СИГНАЛЫ (29)</h1>
+  <button type="button" class="btn-scan" id="scanTrigger">🔍 СКАНИРОВАТЬ ТОП-8 ПАР (%)</button>
   <div class="cards" id="pairCards"></div>
 
   <div class="panel">
@@ -164,8 +164,13 @@ h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:
 (function() {
   var ASSETS = [
     'EUR/USD','GBP/USD','USD/JPY','AUD/USD',
-    'USD/CAD','USD/CHF','NZD/USD','EUR/GBP',
-    'EUR/JPY','GBP/JPY','EUR/AUD','AUD/JPY'
+    'USD/CAD','USD/CHF','NZD/USD','EUR/JPY',
+    'EUR/GBP','EUR/AUD','EUR/CAD','EUR/CHF',
+    'EUR/NZD','GBP/JPY','GBP/AUD','GBP/CAD',
+    'GBP/CHF','GBP/NZD','AUD/JPY','AUD/CAD',
+    'AUD/CHF','AUD/NZD','NZD/JPY','NZD/CAD',
+    'NZD/CHF','CAD/JPY','CAD/CHF','CHF/JPY',
+    'XAU/USD'
   ];
   var activeAsset = 'EUR/USD';
   var activeTf = '5 мин';
@@ -178,13 +183,17 @@ h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:
     ASSETS.forEach(function(sym) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'card' + (sym === activeAsset ? ' active' : '');
-      var info = cache[sym];
-      var sub = '<span class="card-note">Выбрать пару</span>';
-      if (info) {
-if (info.direction === 'UP') sub = '⬆ ' + info.confidence + '%';
-else if (info.direction === 'DOWN') sub = '⬇ ' + info.confidence + '%';
-else sub = '⏸ ' + info.confidence + '% (Флэт)';
+b.className = 'card' + (sym === activeAsset ? ' active' : '');
+var info = cache[sym];
+var sub = 'Выбрать пару';
+if (info) {
+if (info.direction === 'UP') {
+sub = '⬆ ' + info.confidence + '%';
+} else if (info.direction === 'DOWN') {
+sub = '⬇ ' + info.confidence + '%';
+} else {
+sub = '⏸ ' + info.confidence + '% (Флэт)';
+}
 }
 b.innerHTML = '' + sym + '' + sub;
 b.onclick = function() {
@@ -263,10 +272,10 @@ document.getElementById('curPair').textContent = topPair;
 }
 drawCards();
 }
-btn.textContent = '🔍 СКАНИРОВАТЬ ПАРЫ (%)';
+btn.textContent = '🔍 СКАНИРОВАТЬ ТОП-8 ПАР (%)';
 btn.disabled = false;
 }).catch(function() {
-btn.textContent = '🔍 СКАНИРОВАТЬ ПАРЫ (%)';
+btn.textContent = '🔍 СКАНИРОВАТЬ ТОП-8 ПАР (%)';
 btn.disabled = false;
 });
 };
