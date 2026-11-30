@@ -1,673 +1,195 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pocket Bot</title>
-    <script src="https://telegram.org"></script>
-    <style>
-        :root {
-            --bg-dark: #0b0e14;
-            --card-bg: rgba(22, 27, 38, 0.92);
-            --gold: #f5b014;
-            --gold-glow: rgba(245, 176, 20, 0.35);
-            --green: #00e676;
-            --red: #ff3d57;
-            --text-main: #ffffff;
-            --text-muted: #8b949e;
-        }
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            min-height: 100vh;
-            overflow-x: hidden;
-            position: relative;
-        }
-        .bg-canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 0;
-            pointer-events: none;
-        }
-        .watermark {
-            position: fixed;
-            top: 48%;
-            left: 50%;
-            transform: translate(-50%, -50%) rotate(-12deg);
-            font-size: 46px;
-            font-weight: 900;
-            letter-spacing: 6px;
-            color: rgba(245, 176, 20, 0.06);
-            white-space: nowrap;
-            z-index: 0;
-            pointer-events: none;
-            user-select: none;
-        }
-        .container {
-            position: relative;
-            z-index: 1;
-            padding: 16px;
-            max-width: 480px;
-            margin: 0 auto;
-        }
-        .header {
-            text-align: center;
-            margin-bottom: 14px;
-        }
-        .header h1 {
-            font-size: 20px;
-            font-weight: 800;
-            letter-spacing: 1.5px;
-            color: var(--gold);
-            text-shadow: 0 0 15px var(--gold-glow);
-        }
-        .search-box {
-            position: relative;
-            margin-bottom: 14px;
-        }
-        .search-box input {
-            width: 100%;
-            padding: 13px 16px 13px 42px;
-            border-radius: 14px;
-            border: 1px solid rgba(245, 176, 20, 0.3);
-            background: var(--card-bg);
-            color: #fff;
-            font-size: 15px;
-            outline: none;
-        }
-        .search-box input:focus {
-            border-color: var(--gold);
-            box-shadow: 0 0 12px var(--gold-glow);
-        }
-        .search-icon {
-            position: absolute;
-            left: 14px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--gold);
-            font-size: 16px;
-        }
-        .categories {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            margin-bottom: 14px;
-        }
-        .cat-card {
-            background: var(--card-bg);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 16px;
-            padding: 12px 6px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            aspect-ratio: 1 / 0.82;
-        }
-        .cat-card .icon {
-            font-size: 22px;
-            margin-bottom: 5px;
-        }
-        .cat-card .title {
-            font-size: 12px;
-            font-weight: 700;
-        }
-        .cat-card.active {
-            background: linear-gradient(145deg, rgba(245, 176, 20, 0.25), rgba(245, 176, 20, 0.05));
-            border-color: var(--gold);
-            box-shadow: 0 4px 18px var(--gold-glow);
-            color: var(--gold);
-        }
-        .pairs-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            max-height: 195px;
-            overflow-y: auto;
-            padding-right: 2px;
-            margin-bottom: 14px;
-        }
-        .pairs-grid::-webkit-scrollbar {
-            width: 4px;
-        }
-        .pairs-grid::-webkit-scrollbar-thumb {
-            background: var(--gold);
-            border-radius: 4px;
-        }
-        .pair-tile {
-            background: linear-gradient(145deg, #231f15, #161821);
-            border: 1px solid rgba(245, 176, 20, 0.35);
-            border-radius: 12px;
-            padding: 11px 5px;
-            text-align: center;
-            font-size: 12px;
-            font-weight: 700;
-            color: #ffe082;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .pair-tile.selected {
-            background: linear-gradient(135deg, #f5b014, #d48806);
-            color: #0b0e14;
-            border-color: #fff3cd;
-            box-shadow: 0 4px 15px var(--gold-glow);
-        }
-        .panel {
-            background: var(--card-bg);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 18px;
-            padding: 15px;
-            margin-bottom: 14px;
-        }
-        .tf-row {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-        .tf-btn {
-            flex: 1;
-            padding: 9px;
-            border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            background: rgba(255, 255, 255, 0.04);
-            color: var(--text-muted);
-            font-weight: 700;
-            font-size: 13px;
-            cursor: pointer;
-        }
-        .tf-btn.active {
-            border-color: var(--gold);
-            color: var(--gold);
-            background: rgba(245, 176, 20, 0.12);
-        }
-        .btn-signal {
-            width: 100%;
-            padding: 14px;
-            border-radius: 14px;
-            border: none;
-            background: linear-gradient(90deg, #f5b014, #ffca28);
-            color: #0b0e14;
-            font-size: 15px;
-            font-weight: 900;
-            letter-spacing: 0.5px;
-            cursor: pointer;
-            box-shadow: 0 4px 20px var(--gold-glow);
-        }
-        .signal-result {
-            display: none;
-            margin-top: 14px;
-            padding: 14px;
-            border-radius: 14px;
-            background: rgba(11, 14, 20, 0.9);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            text-align: center;
-        }
-        .arrow-box {
-            font-size: 52px;
-            line-height: 1;
-            margin: 6px 0;
-            animation: pulseArrow 1.2s infinite ease-in-out;
-        }
-        .up-color { color: var(--green); text-shadow: 0 0 20px rgba(0, 230, 118, 0.5); }
-        .down-color { color: var(--red); text-shadow: 0 0 20px rgba(255, 61, 87, 0.5); }
-        @keyframes pulseArrow {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-6px); }
-        }
-        .martingale-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-        .martingale-header span {
-            font-size: 14px;
-            font-weight: 700;
-            color: var(--gold);
-        }
-        .base-input {
-            width: 85px;
-            padding: 6px 10px;
-            border-radius: 8px;
-            border: 1px solid rgba(245, 176, 20, 0.4);
-            background: #0b0e14;
-            color: #fff;
-            font-weight: 700;
-            text-align: right;
-        }
-        .next-bet-box {
-            background: rgba(245, 176, 20, 0.1);
-            border: 1px dashed var(--gold);
-            border-radius: 12px;
-            padding: 11px;
-            text-align: center;
-            margin-bottom: 12px;
-        }
-        .next-bet-label {
-            font-size: 12px;
-            color: var(--text-muted);
-        }
-        .next-bet-value {
-            font-size: 24px;
-            font-weight: 900;
-            color: #fff;
-            margin-top: 2px;
-        }
-        .step-badge {
-            display: inline-block;
-            background: var(--gold);
-            color: #000;
-            font-size: 11px;
-            font-weight: 800;
-            padding: 2px 9px;
-            border-radius: 20px;
-            margin-top: 4px;
-        }
-        .trade-actions {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-        .btn-plus, .btn-minus {
-            padding: 13px;
-            border-radius: 12px;
-            border: none;
-            font-size: 15px;
-            font-weight: 800;
-            cursor: pointer;
-        }
-        .btn-plus {
-            background: rgba(0, 230, 118, 0.18);
-            border: 1px solid var(--green);
-            color: var(--green);
-        }
-        .btn-minus {
-            background: rgba(255, 61, 87, 0.18);
-            border: 1px solid var(--red);
-            color: var(--red);
-        }
-        .session-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-        .session-header h3 {
-            font-size: 14px;
-            color: var(--gold);
-            font-weight: 700;
-        }
-        .reset-btn {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: var(--text-muted);
-            font-size: 11px;
-            padding: 4px 10px;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-        .stat-box {
-            background: rgba(11, 14, 20, 0.75);
-border-radius: 12px;
-padding: 10px 6px;
-text-align: center;
-border: 1px solid rgba(255, 255, 255, 0.06);
-}
-.stat-box .num {
-font-size: 20px;
-font-weight: 900;
-}
-.stat-box .lbl {
-font-size: 11px;
-color: var(--text-muted);
-margin-top: 2px;
-}
-.history-list {
-display: flex;
-flex-direction: column;
-gap: 6px;
-max-height: 150px;
-overflow-y: auto;
-}
-.history-item {
-display: flex;
-justify-content: space-between;
-align-items: center;
-padding: 8px 12px;
-border-radius: 10px;
-background: rgba(11, 14, 20, 0.65);
-font-size: 12px;
-border-left: 3px solid transparent;
-}
-.history-item.win { border-left-color: var(--green); }
-.history-item.loss { border-left-color: var(--red); }
-
-
-
-
-POCKET BOT
-
-
-POCKET BOT
-
-
-🔍
-
-
-
-
-⚡
-OTC
-
-
-💱
-Форекс
-
-
-🪙
-Крипта / Золото
-
-
-
-
-
-Обраний актив:
-EUR/USD OTC
-
-
-1 хв
-5 хв
-15 хв
-
-ОТРИМАТИ СИГНАЛ
-
-
-⬆
-
-
-
-
-
-
-Калькулятор перекриття
-
-Старт ($):
-
-
-
-
-Початкова угода
-$10.00
-Крок 1 (База)
-
-
-➕ ПЛЮС
-➖ МІНУС (×2)
-
-
-
-
-📊 Підсумок сесії / дня
-Скинути день
-
-
-
-0
-Плюсів (+)
-
-
-0
-Мінусів (-)
-
-
-0%
-Вінрейт
-
-
-
-
-Поки немає закритих угод за сесію
-
-
-
-
-
-if (window.Telegram && window.Telegram.WebApp) {
-window.Telegram.WebApp.ready();
-window.Telegram.WebApp.expand();
-}
-const DATA = {
-OTC: [
-'EUR/USD OTC', 'GBP/USD OTC', 'USD/JPY OTC', 'AUD/CAD OTC',
-'NZD/USD OTC', 'USD/CHF OTC', 'EUR/JPY OTC', 'GBP/JPY OTC',
-'AUD/USD OTC', 'EUR/GBP OTC', 'CAD/JPY OTC', 'CHF/JPY OTC'
-],
-FOREX: [
-'EUR/USD', 'GBP/USD', 'USD/JPY', 'USD/CHF', 'AUD/USD',
-'USD/CAD', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY',
-'AUD/JPY', 'EUR/AUD'
-],
-CRYPTO: [
-'XAU/USD (Золото)', 'XAG/USD (Срібло)', 'BTC/USD', 'ETH/USD',
-'SOL/USD', 'TON/USD', 'XRP/USD', 'BNB/USD', 'LTC/USD'
-]
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pocket Bot</title>
+<script src="https://telegram.org"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#0b0e14;color:#fff;min-height:100vh;overflow-x:hidden}
+#bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.wm{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:44px;font-weight:900;letter-spacing:6px;color:rgba(245,176,20,0.06);white-space:nowrap;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;padding:15px;max-width:480px;margin:0 auto}
+h1{text-align:center;font-size:20px;font-weight:900;color:#f5b014;letter-spacing:1.5px;margin-bottom:12px}
+.search{position:relative;margin-bottom:12px}
+.search input{width:100%;padding:12px 15px 12px 38px;border-radius:12px;border:1px solid rgba(245,176,20,0.35);background:rgba(22,27,38,0.92);color:#fff;font-size:15px;outline:none}
+.search span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#f5b014}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.cat{background:rgba(22,27,38,0.92);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:10px 4px;text-align:center;cursor:pointer;font-size:12px;font-weight:700}
+.cat b{display:block;font-size:20px;margin-bottom:4px}
+.cat.act{background:rgba(245,176,20,0.2);border-color:#f5b014;color:#f5b014}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:185px;overflow-y:auto;margin-bottom:12px}
+.tile{background:linear-gradient(145deg,#252014,#161821);border:1px solid rgba(245,176,20,0.4);border-radius:10px;padding:10px 4px;text-align:center;font-size:12px;font-weight:700;color:#ffe082;cursor:pointer}
+.tile.sel{background:linear-gradient(135deg,#f5b014,#d48806);color:#0b0e14;border-color:#fff}
+.box{background:rgba(22,27,38,0.92);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:14px;margin-bottom:12px}
+.tfs{display:flex;gap:8px;margin-bottom:10px}
+.tf{flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);color:#8b949e;font-weight:700;cursor:pointer}
+.tf.act{border-color:#f5b014;color:#f5b014;background:rgba(245,176,20,0.15)}
+.btn{width:100%;padding:13px;border-radius:12px;border:none;background:linear-gradient(90deg,#f5b014,#ffca28);color:#0b0e14;font-size:15px;font-weight:900;cursor:pointer}
+.res{display:none;margin-top:12px;padding:12px;border-radius:12px;background:#0b0e14;border:1px solid rgba(255,255,255,0.1);text-align:center}
+.arr{font-size:48px;line-height:1;margin:4px 0}
+.up{color:#00e676}.dn{color:#ff3d57}
+.m-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px;font-weight:700;color:#f5b014}
+.m-top input{width:80px;padding:5px 8px;border-radius:8px;border:1px solid rgba(245,176,20,0.4);background:#0b0e14;color:#fff;font-weight:700;text-align:right}
+.bet-card{background:rgba(245,176,20,0.1);border:1px dashed #f5b014;border-radius:10px;padding:10px;text-align:center;margin-bottom:10px}
+.bet-val{font-size:22px;font-weight:900;margin:2px 0}
+.badge{display:inline-block;background:#f5b014;color:#000;font-size:11px;font-weight:800;padding:2px 8px;border-radius:12px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.b-win{padding:12px;border-radius:10px;border:1px solid #00e676;background:rgba(0,230,118,0.18);color:#00e676;font-weight:800;font-size:14px;cursor:pointer}
+.b-los{padding:12px;border-radius:10px;border:1px solid #ff3d57;background:rgba(255,61,87,0.18);color:#ff3d57;font-weight:800;font-size:14px;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.st{background:#0b0e14;border-radius:10px;padding:8px;text-align:center}
+.st b{font-size:18px;display:block}
+.st small{font-size:11px;color:#8b949e}
+.hist{max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:5px}
+.h-row{display:flex;justify-content:space-between;padding:7px 10px;border-radius:8px;background:#0b0e14;font-size:12px}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="wm">POCKET BOT</div>
+<div class="wrap">
+  <h1>POCKET BOT</h1>
+  <div class="search"><span>🔍</span><input id="q" placeholder="Пошук (EUR, XAU, BTC)..." oninput="doSearch()"></div>
+  <div class="cats">
+    <div class="cat act" onclick="setCat('OTC',this)"><b>⚡</b>OTC</div>
+    <div class="cat" onclick="setCat('FOREX',this)"><b>💱</b>Форекс</div>
+    <div class="cat" onclick="setCat('CRYPTO',this)"><b>🪙</b>Крипта/Золото</div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px">
+      <span style="color:#8b949e">Актив:</span><strong id="curPair" style="color:#f5b014">EUR/USD OTC</strong>
+    </div>
+    <div class="tfs">
+      <button class="tf act" onclick="setTf('1 мин',this)">1 хв</button>
+      <button class="tf" onclick="setTf('5 мин',this)">5 хв</button>
+      <button class="tf" onclick="setTf('15 мин',this)">15 хв</button>
+    </div>
+    <button class="btn" id="sigBtn" onclick="getSig()">ОТРИМАТИ СИГНАЛ</button>
+    <div class="res" id="resBox">
+      <div id="rTitle" style="font-size:12px;color:#8b949e"></div>
+      <div class="arr" id="rArr">⬆</div>
+      <div id="rDir" style="font-size:18px;font-weight:900"></div>
+      <div id="rDesc" style="font-size:12px;color:#8b949e;margin-top:4px"></div>
+    </div>
+  </div>
+  <div class="box">
+    <div class="m-top"><span>Перекриття (×2)</span><div>Старт ($): <input id="base" type="number" value="10" oninput="rstStep()"></div></div>
+    <div class="bet-card">
+      <div id="bLbl" style="font-size:12px;color:#8b949e">Початкова ставка</div>
+      <div class="bet-val" id="bVal">$10.00</div>
+      <div class="badge" id="bStep">Крок 1</div>
+    </div>
+    <div class="btns">
+      <button class="b-win" onclick="addTrade(true)">➕ ПЛЮС</button>
+      <button class="b-los" onclick="addTrade(false)">➖ МІНУС (×2)</button>
+    </div>
+  </div>
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <strong style="font-size:14px;color:#f5b014">📊 Підсумок дня</strong>
+      <button onclick="clrDay()" style="background:#222;border:none;color:#aaa;padding:4px 8px;border-radius:6px;font-size:11px">Скинути</button>
+    </div>
+    <div class="stats">
+      <div class="st"><b class="up" id="wCnt">0</b><small>Плюсів (+)</small></div>
+      <div class="st"><b class="dn" id="lCnt">0</b><small>Мінусів (-)</small></div>
+      <div class="st"><b style="color:#f5b014" id="wr">0%</b><small>Вінрейт</small></div>
+    </div>
+    <div class="hist" id="hList"></div>
+  </div>
+</div>
+<script>
+if(window.Telegram&&window.Telegram.WebApp){window.Telegram.WebApp.ready();window.Telegram.WebApp.expand();}
+const PAIRS={
+  OTC:['EUR/USD OTC','GBP/USD OTC','USD/JPY OTC','AUD/CAD OTC','NZD/USD OTC','USD/CHF OTC','EUR/JPY OTC','GBP/JPY OTC','AUD/USD OTC','EUR/GBP OTC','CAD/JPY OTC','CHF/JPY OTC'],
+  FOREX:['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/USD','EUR/GBP','EUR/JPY','GBP/JPY','AUD/JPY','EUR/AUD'],
+  CRYPTO:['XAU/USD (Золото)','XAG/USD (Срібло)','BTC/USD','ETH/USD','SOL/USD','TON/USD','XRP/USD','BNB/USD','LTC/USD']
 };
-let currentCategory = 'OTC';
-let selectedPair = 'EUR/USD OTC';
-let selectedTf = '1 мин';
-let step = 0;
-let sessionStats = { wins: 0, losses: 0, history: [] };
-try {
-const saved = localStorage.getItem('pocketBotSession');
-if (saved) sessionStats = JSON.parse(saved);
-} catch (e) {}
-function saveSession() {
-try {
-localStorage.setItem('pocketBotSession', JSON.stringify(sessionStats));
-} catch (e) {}
-renderSessionStats();
+let cat='OTC',pair='EUR/USD OTC',tf='1 мин',step=0;
+let st={w:0,l:0,h:[]};
+try{let s=localStorage.getItem('pb_st');if(s)st=JSON.parse(s);}catch(e){}
+
+function drawPairs(arr){
+  let g=document.getElementById('grid');g.innerHTML='';
+  arr.forEach(p=>{
+    let d=document.createElement('div');
+    d.className='tile'+(p===pair?' sel':'');d.innerText=p;
+    d.onclick=()=>{pair=p;document.getElementById('curPair').innerText=p;drawPairs(arr);};
+    g.appendChild(d);
+  });
 }
-function resetSession() {
-sessionStats = { wins: 0, losses: 0, history: [] };
-step = 0;
-updateMartingaleUI();
-saveSession();
+function setCat(c,el){
+  cat=c;document.querySelectorAll('.cat').forEach(x=>x.classList.remove('act'));el.classList.add('act');
+  document.getElementById('q').value='';drawPairs(PAIRS[c]);
 }
-function resetMartingale() {
-step = 0;
-updateMartingaleUI();
+function doSearch(){
+  let v=document.getElementById('q').value.trim().toUpperCase();
+  if(!v)return drawPairs(PAIRS[cat]);
+  let all=[...PAIRS.OTC,...PAIRS.FOREX,...PAIRS.CRYPTO];
+  drawPairs(all.filter(x=>x.toUpperCase().includes(v)));
 }
-function recordResult(isWin) {
-const base = parseFloat(document.getElementById('baseBet').value) || 1;
-const betAmount = (base * Math.pow(2, step)).toFixed(2);
-const now = new Date();
-const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
-if (isWin) {
-sessionStats.wins += 1;
-sessionStats.history.unshift({
-type: 'win',
-pair: selectedPair,
-amount: betAmount,
-step: step + 1,
-time: timeStr
-});
-step = 0;
-} else {
-sessionStats.losses += 1;
-sessionStats.history.unshift({
-type: 'loss',
-pair: selectedPair,
-amount: betAmount,
-step: step + 1,
-time: timeStr
-});
-step += 1;
+function setTf(t,el){
+  tf=t;document.querySelectorAll('.tf').forEach(x=>x.classList.remove('act'));el.classList.add('act');
 }
-if (sessionStats.history.length > 30) {
-sessionStats.history.pop();
+function updBet(){
+  let b=parseFloat(document.getElementById('base').value)||1;
+  document.getElementById('bVal').innerText='$'+(b*Math.pow(2,step)).toFixed(2);
+  document.getElementById('bLbl').innerText=step===0?'Початкова ставка':'ПЕРЕКРИТТЯ (×2)';
+  document.getElementById('bStep').innerText=step===0?'Крок 1':'Перекриття #'+step;
+  document.getElementById('bStep').style.background=step===0?'#f5b014':'#ff3d57';
+  document.getElementById('bStep').style.color=step===0?'#000':'#fff';
 }
-updateMartingaleUI();
-saveSession();
+function rstStep(){step=0;updBet();}
+function addTrade(win){
+  let b=parseFloat(document.getElementById('base').value)||1;
+  let amt=(b*Math.pow(2,step)).toFixed(2);
+  if(win){st.w++;st.h.unshift({win:1,p:pair,a:amt,s:step+1});step=0;}
+  else{st.l++;st.h.unshift({win:0,p:pair,a:amt,s:step+1});step++;}
+  if(st.h.length>25)st.h.pop();
+  try{localStorage.setItem('pb_st',JSON.stringify(st));}catch(e){}
+  updBet();updStats();
 }
-function updateMartingaleUI() {
-const base = parseFloat(document.getElementById('baseBet').value) || 1;
-const currentAmount = base * Math.pow(2, step);
-document.getElementById('currentBetDisplay').innerText = '$' + currentAmount.toFixed(2);
-if (step === 0) {
-document.getElementById('betStatusText').innerText = 'Початкова угода';
-document.getElementById('stepBadge').innerText = 'Крок 1 (База)';
-document.getElementById('stepBadge').style.background = '#f5b014';
-document.getElementById('stepBadge').style.color = '#000';
-} else {
-document.getElementById('betStatusText').innerText = 'ПЕРЕКРИТТЯ (Сума ×2)';
-document.getElementById('stepBadge').innerText = 'Перекриття #' + step;
-document.getElementById('stepBadge').style.background = '#ff3d57';
-document.getElementById('stepBadge').style.color = '#fff';
-}
-}
-function renderSessionStats() {
-document.getElementById('winsCount').innerText = sessionStats.wins;
-document.getElementById('lossesCount').innerText = sessionStats.losses;
-const total = sessionStats.wins + sessionStats.losses;
-const winrate = total > 0 ? Math.round((sessionStats.wins / total) * 100) : 0;
-document.getElementById('winrateDisplay').innerText = winrate + '%';
-const listEl = document.getElementById('historyList');
-if (!sessionStats.history || sessionStats.history.length === 0) {
-listEl.innerHTML = 'Поки немає закритих угод за сесію';
-return;
-}
-listEl.innerHTML = '';
-sessionStats.history.forEach(function(item) {
-const isWin = item.type === 'win';
-const row = document.createElement('div');
-row.className = 'history-item ' + (isWin ? 'win' : 'loss');
-row.innerHTML = '' + item.pair + '' + item.time + ' • Крок ' + item.step + '' +
-'' + (isWin ? '+' : '-') + ' $' + item.amount + '';
-listEl.appendChild(row);
+function clrDay(){st={w:0,l:0,h:[]};step=0;try{localStorage.setItem('pb_st',JSON.stringify(st));}catch(e){}updBet();updStats();}
+function updStats(){
+  document.getElementById('wCnt').innerText=st.w;
+  document.getElementById('lCnt').innerText=st.l;
+  let tot=st.w+st.l;
+  document.getElementById('wr').innerText=(tot?Math.round(st.w/tot*100):0)+'%';
+  let hl=document.getElementById('hList');hl.innerHTML='';
+  st.h.forEach(i=>{
+let r=document.createElement('div');r.className='h-row';
+r.innerHTML=<span>${i.p} (Крок ${i.s})</span><b class="${i.win?'up':'dn'}">${i.win?'+':'-'} $${i.a}</b>;
+hl.appendChild(r);
 });
 }
-function renderPairs(list) {
-const grid = document.getElementById('pairsGrid');
-if (!grid) return;
-grid.innerHTML = '';
-list.forEach(function(pair) {
-const div = document.createElement('div');
-div.className = 'pair-tile' + (pair === selectedPair ? ' selected' : '');
-div.innerText = pair;
-div.onclick = function() {
-selectedPair = pair;
-document.getElementById('selectedPairLabel').innerText = pair;
-renderPairs(list);
-};
-grid.appendChild(div);
-});
+async function getSig(){
+let btn=document.getElementById('sigBtn');btn.innerText='АНАЛІЗ...';btn.disabled=true;
+try{
+let r=await fetch('/api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair:pair,timeframe:tf})});
+let d=await r.json();
+document.getElementById('resBox').style.display='block';
+document.getElementById('rTitle').innerText=pair+' • '+tf;
+let isUp=d.direction==='UP';
+let a=document.getElementById('rArr'),dir=document.getElementById('rDir');
+a.innerText=isUp?'⬆':'⬇';a.className='arr '+(isUp?'up':'dn');
+dir.innerText=isUp?'ВГОРУ (CALL)':'ВНИЗ (PUT)';dir.className=isUp?'up':'dn';
+document.getElementById('rDesc').innerText=d.reason||'';
+}catch(e){alert('Помилка мережі');}
+btn.innerText='ОТРИМАТИ СИГНАЛ';btn.disabled=false;
 }
-function selectCategory(cat, el) {
-currentCategory = cat;
-document.querySelectorAll('.cat-card').forEach(function(c) { c.classList.remove('active'); });
-el.classList.add('active');
-document.getElementById('searchInput').value = '';
-renderPairs(DATA[cat]);
+(function(){
+let c=document.getElementById('bg'),ctx=c.getContext('2d');
+c.width=window.innerWidth;c.height=window.innerHeight;
+let y=c.height*0.55;
+for(let i=0;i<Math.ceil(c.width/22);i++){
+let g=Math.random()>0.48,bh=20+Math.random()60,x=i22;
+ctx.strokeStyle=g?'rgba(0,230,118,0.14)':'rgba(255,61,87,0.14)';
+ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(x+7,y-15);ctx.lineTo(x+7,y+bh+15);ctx.stroke();
+ctx.fillRect(x,y,14,bh);
+y+=(g?-1:1)*Math.random()*30;if(y<100)y=150;if(y>c.height-150)y=c.height-200;
 }
-function filterPairs() {
-const q = document.getElementById('searchInput').value.trim().toUpperCase();
-if (!q) {
-renderPairs(DATA[currentCategory]);
-return;
-}
-const allPairs = DATA.OTC.concat(DATA.FOREX, DATA.CRYPTO);
-const filtered = allPairs.filter(function(p) { return p.toUpperCase().indexOf(q) !== -1; });
-renderPairs(filtered);
-}
-function selectTf(tf, el) {
-selectedTf = tf;
-document.querySelectorAll('.tf-btn').forEach(function(b) { b.classList.remove('active'); });
-el.classList.add('active');
-}
-async function requestSignal() {
-const btn = document.getElementById('getSignalBtn');
-const resBox = document.getElementById('signalResult');
-btn.innerText = 'АНАЛІЗ РИНКУ...';
-btn.disabled = true;
-try {
-const response = await fetch('/api/signal', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ pair: selectedPair, timeframe: selectedTf })
-});
-const data = await response.json();
-resBox.style.display = 'block';
-document.getElementById('signalPairTitle').innerText = selectedPair + ' • ' + selectedTf;
-const arrowEl = document.getElementById('signalArrow');
-const dirEl = document.getElementById('signalDirection');
-if (data.direction === 'UP') {
-arrowEl.innerText = '⬆';
-arrowEl.className = 'arrow-box up-color';
-dirEl.innerText = 'ВГОРУ (CALL)';
-dirEl.className = 'up-color';
-} else {
-arrowEl.innerText = '⬇';
-arrowEl.className = 'arrow-box down-color';
-dirEl.innerText = 'ВНИЗ (PUT)';
-dirEl.className = 'down-color';
-}
-document.getElementById('signalDetails').innerText = data.reason || 'Індикатори підтвердили вхід';
-} catch (e) {
-alert('Помилка з’єднання з сервером');
-} finally {
-btn.innerText = 'ОТРИМАТИ СИГНАЛ';
-btn.disabled = false;
-}
-}
-function drawBackgroundCandles() {
-const canvas = document.getElementById('candleCanvas');
-if (!canvas) return;
-const ctx = canvas.getContext('2d');
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
-const candleWidth = 14;
-const gap = 10;
-const count = Math.ceil(canvas.width / (candleWidth + gap));
-let y = canvas.height * 0.55;
-for (let i = 0; i < count; i++) {
-const isGreen = Math.random() > 0.48;
-const bodyHeight = 20 + Math.random() * 65;
-const wickTop = 10 + Math.random() * 25;
-const wickBottom = 10 + Math.random() * 25;
-const x = i * (candleWidth + gap);
-ctx.strokeStyle = isGreen ? 'rgba(0, 230, 118, 0.14)' : 'rgba(255, 61, 87, 0.14)';
-ctx.fillStyle = isGreen ? 'rgba(0, 230, 118, 0.12)' : 'rgba(255, 61, 87, 0.12)';
-ctx.lineWidth = 2;
-ctx.beginPath();
-ctx.moveTo(x + candleWidth / 2, y - wickTop);
-ctx.lineTo(x + candleWidth / 2, y + bodyHeight + wickBottom);
-ctx.stroke();
-ctx.fillRect(x, y, candleWidth, bodyHeight);
-y += (isGreen ? -1 : 1) * (Math.random() * 35);
-if (y < 100) y = 150;
-if (y > canvas.height - 150) y = canvas.height - 200;
-}
-}
-window.addEventListener('resize', drawBackgroundCandles);
-drawBackgroundCandles();
-renderPairs(DATA.OTC);
-renderSessionStats();
+})();
+drawPairs(PAIRS.OTC);updStats();
