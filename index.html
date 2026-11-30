@@ -21,7 +21,7 @@
     .tf-btn.active { background: #2962ff; border-color: #2962ff; color: #fff; }
     .scan-btn { width: 100%; background: #2962ff; color: #fff; border: none; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
     .scan-btn:disabled { opacity: 0.6; }
-    .result-box { display: none; text-align: center; }
+    .result-box { display: none; text-align: center; margin-top: 14px; }
     .signal-dir { font-size: 32px; font-weight: 800; margin: 10px 0; }
     .up { color: #00e676; }
     .down { color: #ff1744; }
@@ -43,8 +43,10 @@
     <div class="tab active" id="tab-otc" onclick="setMarket('otc')">🔥 OTC (24/7)</div>
     <div class="tab" id="tab-forex" onclick="setMarket('forex')">🏦 FOREX</div>
   </div>
-<span class="label">Ваш баланс депозита ($)</span>
-    <input type="number" id="user-balance" value="100" min="1" style="width: 100%; background: #0b0e14; color: #00e676; border: 1px solid #2b313f; padding: 10px 12px; border-radius: 10px; font-size: 16px; font-weight: 700; margin-bottom: 12px;">
+
+  <span class="label">Ваш баланс депозита ($)</span>
+  <input type="number" id="user-balance" value="100" min="1" style="width: 100%; background: #0b0e14; color: #00e676; border: 1px solid #2b313f; padding: 10px 12px; border-radius: 10px; font-size: 16px; font-weight: 700; margin-bottom: 12px;">
+
   <div class="card">
     <span class="label">Выберите валютную пару</span>
     <select id="pair-select"></select>
@@ -150,22 +152,27 @@
           loader.style.display = 'none';
           btn.disabled = false;
           if (xhr.status === 200) {
-            document.getElementById('res-conf').innerHTML = data.css_class === 'wait'
-        ? 'Опасный рынок (боковик)'
-        : ('Вероятность: ' + data.confidence + '%<br><span style="font-size:13px; color:#00e676;">' + data.stake_info + '</span>');
             var data = JSON.parse(xhr.responseText);
             if (data.error) { alert(data.error); return; }
+
             document.getElementById('res-header').textContent = pair + ' • ' + data.tf_label;
+
             var dirEl = document.getElementById('res-dir');
             dirEl.textContent = data.direction;
             dirEl.className = 'signal-dir ' + data.css_class;
-            document.getElementById('res-conf').textContent = data.css_class === 'wait' ? 'Рынок в боковике (флэт)' : ('Вероятность успеха: ' + data.confidence + '%');
+
+            document.getElementById('res-conf').innerHTML = data.css_class === 'wait'
+              ? 'Опасный рынок (боковик)'
+              : ('Вероятность успеха: ' + data.confidence + '%<br><span style="font-size:13px; color:#00e676;">' + (data.stake_info || '') + '</span>');
+
             var fill = document.getElementById('conf-fill');
             fill.style.width = data.confidence + '%';
             fill.style.background = data.css_class === 'up' ? '#00e676' : (data.css_class === 'down' ? '#ff1744' : '#ffab00');
+
             document.getElementById('res-stars').textContent = data.stars;
             document.getElementById('res-ind').textContent = data.ind_summary;
             document.getElementById('res-factors').textContent = '🔍 Факторы: ' + data.reasons;
+
             resBox.style.display = 'block';
           } else {
             alert('Ошибка сервера: ' + xhr.status);
