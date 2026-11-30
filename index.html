@@ -1,391 +1,328 @@
 <!DOCTYPE html>
-<html lang="ru" style="background:#0b0e14;color:#ffffff">
+<html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Pocket Bot Pro</title>
+<title>Forex Pro Terminal</title>
 <script src="https://telegram.org" defer></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-html,body{background:#0b0e14 !important;color:#ffffff !important;min-height:100vh}
-body{padding:14px 14px 85px 14px;max-width:480px;margin:0 auto}
-button{cursor:pointer;touch-action:manipulation}
-h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:12px;letter-spacing:1px}
-.page{display:none}
-.page.active{display:block}
-.box{background:#161b26;border:1px solid #232936;border-radius:14px;padding:14px;margin-bottom:12px}
-
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
-.square{background:#161b26;border:2px solid #2a303c;border-radius:14px;padding:16px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:78px}
-.square.sel{border-color:#f5b014;background:rgba(245,176,20,.15)}
-.sq-pair{font-size:16px;font-weight:900;color:#fff;margin-bottom:4px}
-.sq-sub{font-size:11px;color:#8b949e}
-.sq-pct{font-size:13px;font-weight:800;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.35)}
-
-.scan-btn{width:100%;padding:12px;border-radius:12px;border:1px solid #f5b014;background:rgba(245,176,20,.12);color:#f5b014;font-size:13px;font-weight:800;margin-bottom:12px}
-.tfs{display:flex;gap:8px;margin-bottom:12px}
-.tf{flex:1;padding:10px;border-radius:10px;border:1px solid #2a303c;background:#0b0e14;color:#8b949e;font-weight:700;font-size:13px}
-.tf.act{border-color:#f5b014;color:#f5b014;background:rgba(245,176,20,.15)}
-.btn{width:100%;padding:15px;border-radius:12px;border:none;background:#f5b014;color:#0b0e14;font-size:15px;font-weight:900}
-.res{display:none;margin-top:12px;padding:14px;border-radius:12px;background:#0b0e14;text-align:center;border:1px solid #2a303c}
-.arr{font-size:46px;margin:4px 0}
-.up{color:#00e676}.dn{color:#ff3d57}.wait{color:#f5b014}
-
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.b-win,.b-los{padding:14px;border-radius:12px;font-weight:900;font-size:14px}
-.b-win{border:1px solid #00e676;background:rgba(0,230,118,.15);color:#00e676}
-.b-los{border:1px solid #ff3d57;background:rgba(255,61,87,.15);color:#ff3d57}
-#toast{text-align:center;font-size:12px;font-weight:700;height:18px;margin-top:6px;opacity:0;transition:opacity .3s}
-
-.inp-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:14px}
-.inp-row input{width:100px;padding:8px 10px;border-radius:8px;border:1px solid #f5b014;background:#0b0e14;color:#fff;font-size:15px;font-weight:700;text-align:right}
-.profit-hero{background:#0b0e14;border:1px solid #2a303c;border-radius:12px;padding:16px;text-align:center;margin-bottom:12px}
-.profit-hero small{color:#8b949e;font-size:12px;display:block;margin-bottom:4px}
-.profit-hero b{font-size:28px;font-weight:900}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.st{background:#0b0e14;border-radius:10px;padding:10px 6px;text-align:center}
-.st b{font-size:18px;display:block;margin-bottom:2px}
-.st small{font-size:11px;color:#8b949e}
-.h-row{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:8px;background:#0b0e14;font-size:13px;margin-top:6px}
-
-.info-title{color:#f5b014;font-size:15px;font-weight:800;margin-bottom:6px}
-.info-text{color:#c9d1d9;font-size:13px;line-height:1.5;margin-bottom:10px}
-.info-list{padding-left:18px;color:#c9d1d9;font-size:13px;line-height:1.6}
-.info-list li{margin-bottom:5px}
-
-.nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:#161b26;border-top:1px solid #2a303c;display:grid;grid-template-columns:repeat(3,1fr);padding:8px 6px;z-index:100}
-.nav-btn{background:none;border:none;color:#8b949e;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px}
-.nav-btn span{font-size:18px}
-.nav-btn.active{color:#f5b014}
+html,body{background:#0b0e14;color:#fff;min-height:100vh}
+body{padding:14px 14px 86px;max-width:480px;margin:0 auto}
+button{cursor:pointer;touch-action:manipulation;color:inherit}
+h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:12px}
+.tab-view{display:none}
+.tab-view.open{display:block}
+.panel{background:#161b26;border:1px solid #232936;border-radius:14px;padding:14px;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.card{background:#161b26;border:2px solid #2a303c;border-radius:14px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:78px}
+.card.active{border-color:#f5b014;background:rgba(245,176,20,.15)}
+.card-title{font-size:16px;font-weight:900;margin-bottom:4px}
+.card-note{font-size:11px;color:#8b949e}
+.card-badge{font-size:13px;font-weight:800;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.35)}
+.btn-scan{width:100%;padding:12px;border-radius:12px;border:1px solid #f5b014;background:rgba(245,176,20,.12);color:#f5b014;font-size:13px;font-weight:800;margin-bottom:12px}
+.tf-row{display:flex;gap:8px;margin-bottom:12px}
+.tf-item{flex:1;padding:10px;border-radius:10px;border:1px solid #2a303c;background:#0b0e14;color:#8b949e;font-weight:700;font-size:13px}
+.tf-item.active{border-color:#f5b014;color:#f5b014;background:rgba(245,176,20,.15)}
+.btn-main{width:100%;padding:15px;border-radius:12px;border:none;background:#f5b014;color:#0b0e14;font-size:15px;font-weight:900}
+.signal-out{display:none;margin-top:12px;padding:14px;border-radius:12px;background:#0b0e14;text-align:center;border:1px solid #2a303c}
+.arrow{font-size:44px;margin:4px 0}
+.green{color:#00e676}.red{color:#ff3d57}.amber{color:#f5b014}
+.trade-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.act-plus,.act-minus{padding:14px;border-radius:12px;font-weight:900;font-size:14px}
+.act-plus{border:1px solid #00e676;background:rgba(0,230,118,.15);color:#00e676}
+.act-minus{border:1px solid #ff3d57;background:rgba(255,61,87,.15);color:#ff3d57}
+#msg{text-align:center;font-size:12px;font-weight:700;height:18px;margin-top:6px;opacity:0;transition:opacity .25s}
+.field{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:14px}
+.field input{width:100px;padding:8px 10px;border-radius:8px;border:1px solid #f5b014;background:#0b0e14;color:#fff;font-size:15px;font-weight:700;text-align:right}
+.balance-card{background:#0b0e14;border:1px solid #2a303c;border-radius:12px;padding:16px;text-align:center;margin-bottom:12px}
+.balance-card small{color:#8b949e;font-size:12px;display:block;margin-bottom:4px}
+.balance-card b{font-size:28px;font-weight:900}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.kpi{background:#0b0e14;border-radius:10px;padding:10px 6px;text-align:center}
+.kpi b{font-size:18px;display:block;margin-bottom:2px}
+.kpi small{font-size:11px;color:#8b949e}
+.log-item{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:8px;background:#0b0e14;font-size:13px;margin-top:6px}
+.sec-h{color:#f5b014;font-size:15px;font-weight:800;margin-bottom:6px}
+.sec-p{color:#c9d1d9;font-size:13px;line-height:1.5;margin-bottom:8px}
+.sec-ul{padding-left:18px;color:#c9d1d9;font-size:13px;line-height:1.6}
+.sec-ul li{margin-bottom:5px}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:#161b26;border-top:1px solid #2a303c;display:grid;grid-template-columns:repeat(3,1fr);padding:8px 6px;z-index:100}
+.bar-btn{background:none;border:none;color:#8b949e;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px}
+.bar-btn span{font-size:18px}
+.bar-btn.active{color:#f5b014}
 </style>
 </head>
 <body>
 
-<div id="page-info" class="page">
+<div id="tab-about" class="tab-view">
   <h1>ℹ️ ИНФОРМАЦИЯ О БОТЕ</h1>
-  <div class="box">
-    <div class="info-title">Как работает POCKET BOT PRO?</div>
-    <p class="info-text">
-      Бот подключается напрямую к реальным биржевым котировкам валютного рынка <b>Forex</b> (без искусственных OTC-графиков) и в реальном времени оценивает 210 последних свечей по выбранному таймфрейму.
-    </p>
+  <div class="panel">
+    <div class="sec-h">Принцип работы алгоритма</div>
+    <p class="sec-p">Система получает котировки реального валютного рынка <b>Forex</b> (без OTC-графиков) и анализирует 210 последних свечей на выбранном интервале.</p>
   </div>
-  <div class="box">
-    <div class="info-title">Чем бот анализирует рынок?</div>
-    <ul class="info-list">
-      <li><b>Трендовые скользящие (EMA 9, 21, 50, 200):</b> определяют глобальное и локальное направление цены.</li>
-      <li><b>Осцилляторы (RSI, Stochastic, CCI, Williams %R):</b> находят зоны перекупленности и перепроданности для точного входа на разворот или откат.</li>
-      <li><b>Импульс и волатильность (MACD, Bollinger Bands, Momentum, Ichimoku):</b> подтверждают силу движения.</li>
-      <li><b>Фильтр флэта (ADX):</b> если на рынке боковик и тренда нет, бот ставит статус <i>«Флэт / Нет сигнала»</i>, защищая ваш депозит.</li>
-      <li><b>Алгоритм Smart Money (SMC):</b> ищет ценовые разрывы (имбалансы FVG), снятие ликвидности за максимумами/минимумами и слом структуры рынка (BOS).</li>
+  <div class="panel">
+    <div class="sec-h">Инструменты анализа</div>
+    <ul class="sec-ul">
+      <li><b>Скользящие средние (EMA 9, 21, 50, 200):</b> определяют основное направление движения.</li>
+      <li><b>Осцилляторы (RSI, Stochastic, CCI, Williams %R):</b> фиксируют перекупленность и перепроданность цены.</li>
+      <li><b>Импульс и волатильность (MACD, Bollinger Bands, Momentum, Ichimoku):</b> оценивают силу тренда.</li>
+      <li><b>Фильтр боковика (ADX):</b> при слабом движении ставит статус <i>«Флэт / Нет сигнала»</i>.</li>
+      <li><b>Концепция Smart Money (SMC):</b> отслеживает разрывы FVG, снятие ликвидности и слом структуры BOS.</li>
     </ul>
   </div>
-  <div class="box">
-    <div class="info-title">Рекомендации для торговли</div>
-    <ul class="info-list">
-      <li>Оптимальные таймфреймы для входа: <b>5 мин</b> и <b>15 мин</b>.</li>
-      <li>Торгуйте в будние дни (Пн–Пт) во время Европейской и Американской сессий.</li>
-      <li>Избегайте торговли за 15 минут до и после выхода важных экономических новостей.</li>
+  <div class="panel">
+    <div class="sec-h">Правила использования</div>
+    <ul class="sec-ul">
+      <li>Лучшие интервалы для работы: <b>5 мин</b> и <b>15 мин</b>.</li>
+      <li>Открывайте сделки в будни (Пн–Пт) во время активных торговых сессий.</li>
+      <li>Делайте паузу за 15 минут до и после выхода важных экономических новостей.</li>
     </ul>
   </div>
 </div>
 
-<div id="page-signals" class="page active">
+<div id="tab-trade" class="tab-view open">
   <h1>📊 ТОРГОВЫЕ СИГНАЛЫ</h1>
+  <button type="button" class="btn-scan" id="scanTrigger">🔍 СКАНИРОВАТЬ ПАРЫ (%)</button>
+  <div class="cards" id="pairCards"></div>
 
-  <button type="button" class="scan-btn" id="scanBtn" onclick="scanAll()">🔍 СКАНИРОВАТЬ ПАРЫ (%)</button>
-
-  <div class="grid" id="grid"></div>
-
-  <div class="box">
+  <div class="panel">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:14px">
       <span style="color:#8b949e">Выбранная пара:</span>
-      <strong id="ap" style="color:#f5b014;font-size:16px">EUR/USD</strong>
+      <strong id="curPair" style="color:#f5b014;font-size:16px">EUR/USD</strong>
     </div>
-
-    <div class="tfs">
-      <button type="button" class="tf" onclick="setTf('1 мин',this)">1 мин</button>
-      <button type="button" class="tf act" onclick="setTf('5 мин',this)">5 мин</button>
-      <button type="button" class="tf" onclick="setTf('15 мин',this)">15 мин</button>
+    <div class="tf-row" id="tfGroup">
+      <button type="button" class="tf-item" data-tf="1 мин">1 мин</button>
+      <button type="button" class="tf-item active" data-tf="5 мин">5 мин</button>
+      <button type="button" class="tf-item" data-tf="15 мин">15 мин</button>
     </div>
+    <button type="button" class="btn-main" id="sigTrigger">ПОЛУЧИТЬ СИГНАЛ</button>
 
-    <button type="button" class="btn" id="sb" onclick="getSignal()">ПОЛУЧИТЬ СИГНАЛ</button>
-
-    <div class="res" id="rb">
-      <div id="rt" style="font-size:12px;color:#8b949e"></div>
-      <div class="arr" id="ra">⬆</div>
-      <div id="rd" style="font-size:18px;font-weight:900"></div>
-      <div id="rs" style="font-size:12px;color:#c9d1d9;margin-top:6px"></div>
+    <div class="signal-out" id="sigBox">
+      <div id="sigHead" style="font-size:12px;color:#8b949e"></div>
+      <div class="arrow" id="sigArrow">⬆</div>
+      <div id="sigDir" style="font-size:18px;font-weight:900"></div>
+      <div id="sigDesc" style="font-size:12px;color:#c9d1d9;margin-top:6px"></div>
     </div>
 
     <div style="margin-top:14px;border-top:1px solid #232936;padding-top:10px">
-      <div style="font-size:12px;color:#8b949e;text-align:center">Зафиксировать результат сделки в статистику:</div>
-      <div class="btns">
-        <button type="button" class="b-win" onclick="recordTrade(true)">➕ ПЛЮС</button>
-        <button type="button" class="b-los" onclick="recordTrade(false)">➖ МИНУС</button>
+      <div style="font-size:12px;color:#8b949e;text-align:center">Записать исход сделки в статистику:</div>
+      <div class="trade-actions">
+        <button type="button" class="act-plus" id="btnPlus">➕ ПЛЮС</button>
+        <button type="button" class="act-minus" id="btnMinus">➖ МИНУС</button>
       </div>
-      <div id="toast"></div>
+      <div id="msg"></div>
     </div>
   </div>
 </div>
 
-<div id="page-profit" class="page">
+<div id="tab-stats" class="tab-view">
   <h1>💰 КАЛЬКУЛЯТОР ПРИБЫЛИ</h1>
-
-  <div class="box">
-    <div class="inp-row">
-      <span>💵 Сумма одной сделки ($):</span>
-      <input id="betAmount" type="number" value="10" min="1" step="1">
+  <div class="panel">
+    <div class="field">
+      <span>💵 Сумма сделки ($):</span>
+      <input id="inpStake" type="number" value="10" min="1" step="1">
     </div>
-    <div class="inp-row" style="margin-bottom:0">
+    <div class="field" style="margin-bottom:0">
       <span>📈 Выплата брокера (%):</span>
-      <input id="payoutPct" type="number" value="85" min="1" max="100" step="1">
+      <input id="inpRate" type="number" value="85" min="1" max="100" step="1">
     </div>
   </div>
 
-  <div class="box">
-    <div class="profit-hero">
+  <div class="panel">
+    <div class="balance-card">
       <small>ЧИСТАЯ ПРИБЫЛЬ ЗА СЕССИЮ</small>
-      <b id="netProfit">$0.00</b>
+      <b id="valProfit">$0.00</b>
     </div>
-
-    <div class="stats">
-      <div class="st"><b class="up" id="wc">0</b><small>Плюсов (+)</small></div>
-      <div class="st"><b class="dn" id="lc">0</b><small>Минусов (-)</small></div>
-      <div class="st"><b style="color:#f5b014" id="wr">0%</b><small>Винрейт</small></div>
+    <div class="kpi-grid">
+      <div class="kpi"><b class="green" id="valWin">0</b><small>Плюсов (+)</small></div>
+      <div class="kpi"><b class="red" id="valLoss">0</b><small>Минусов (-)</small></div>
+      <div class="kpi"><b style="color:#f5b014" id="valRate">0%</b><small>Винрейт</small></div>
     </div>
-
-    <div class="stats" style="grid-template-columns:1fr 1fr;margin-bottom:0">
-      <div class="st"><b id="totalDeals" style="font-size:15px">0</b><small>Всего сделок</small></div>
-      <div class="st"><b id="turnover" style="font-size:15px">$0.00</b><small>Общий оборот</small></div>
+    <div class="kpi-grid" style="grid-template-columns:1fr 1fr;margin-bottom:0">
+      <div class="kpi"><b id="valCount" style="font-size:15px">0</b><small>Всего сделок</small></div>
+      <div class="kpi"><b id="valVol" style="font-size:15px">$0.00</b><small>Оборот</small></div>
     </div>
   </div>
 
-  <div class="box">
+  <div class="panel">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <strong style="font-size:13px;color:#f5b014">📋 История сделок</strong>
-      <button type="button" onclick="resetStats()" style="background:#232936;border:none;color:#c9d1d9;padding:5px 10px;border-radius:6px;font-size:11px">Сбросить всё</button>
+      <button type="button" id="btnClear" style="background:#232936;border:none;color:#c9d1d9;padding:5px 10px;border-radius:6px;font-size:11px">Сбросить</button>
     </div>
-    <div id="hl"></div>
+    <div id="tradeLog"></div>
   </div>
 </div>
 
-<div class="nav">
-  <button type="button" class="nav-btn" onclick="switchTab('page-info', this)">
-    <span>ℹ️</span>Информация
-  </button>
-  <button type="button" class="nav-btn active" onclick="switchTab('page-signals', this)">
-    <span>📊</span>Сигналы
-  </button>
-  <button type="button" class="nav-btn" onclick="switchTab('page-profit', this)">
-    <span>💰</span>Прибыль
-  </button>
+<div class="bottom-bar" id="navBar">
+  <button type="button" class="bar-btn" data-target="tab-about"><span>ℹ️</span>Информация</button>
+  <button type="button" class="bar-btn active" data-target="tab-trade"><span>📊</span>Сигналы</button>
+  <button type="button" class="bar-btn" data-target="tab-stats"><span>💰</span>Прибыль</button>
 </div>
 
 <script>
-var PAIRS = [
-  'EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD',
-  'USD/CAD', 'USD/CHF', 'NZD/USD', 'EUR/GBP',
-  'EUR/JPY', 'GBP/JPY', 'EUR/AUD', 'AUD/JPY'
-];
+(function() {
+  var ASSETS = [
+    'EUR/USD','GBP/USD','USD/JPY','AUD/USD',
+    'USD/CAD','USD/CHF','NZD/USD','EUR/GBP',
+    'EUR/JPY','GBP/JPY','EUR/AUD','AUD/JPY'
+  ];
+  var activeAsset = 'EUR/USD';
+  var activeTf = '5 мин';
+  var cache = {};
+  var deals = [];
 
-var selectedPair = 'EUR/USD';
-var timeframe = '5 мин';
-var scanData = {};
-var wins = 0;
-var losses = 0;
-var totalTurnover = 0;
-var netProfit = 0;
-var historyList = [];
-
-function switchTab(tabId, el) {
-var pages = document.querySelectorAll('.page');
-for (var i = 0; i < pages.length; i++) pages[i].classList.remove('active');
-document.getElementById(tabId).classList.add('active');
-var navs = document.querySelectorAll('.nav-btn');
-for (var j = 0; j < navs.length; j++) navs[j].classList.remove('active');
-el.classList.add('active');
+  function drawCards() {
+    var box = document.getElementById('pairCards');
+    box.innerHTML = '';
+    ASSETS.forEach(function(sym) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'card' + (sym === activeAsset ? ' active' : '');
+      var info = cache[sym];
+      var sub = '<span class="card-note">Выбрать пару</span>';
+      if (info) {
+if (info.direction === 'UP') sub = '⬆ ' + info.confidence + '%';
+else if (info.direction === 'DOWN') sub = '⬇ ' + info.confidence + '%';
+else sub = '⏸ ' + info.confidence + '% (Флэт)';
 }
-function renderGrid() {
-var grid = document.getElementById('grid');
-if (!grid) return;
-grid.innerHTML = PAIRS.map(function(pair) {
-var info = scanData[pair];
-var badgeHtml = 'Нажмите для выбора';
-if (info) {
-if (info.direction === 'UP') {
-badgeHtml = '⬆ ' + info.confidence + '%';
-} else if (info.direction === 'DOWN') {
-badgeHtml = '⬇ ' + info.confidence + '%';
-} else {
-badgeHtml = '⏸ ' + info.confidence + '% (Флэт)';
+b.innerHTML = '' + sym + '' + sub;
+b.onclick = function() {
+activeAsset = sym;
+document.getElementById('curPair').textContent = sym;
+drawCards();
+};
+box.appendChild(b);
+});
 }
+function recalcStats() {
+var stake = parseFloat(document.getElementById('inpStake').value) || 10;
+var rate = parseFloat(document.getElementById('inpRate').value) || 85;
+var w = 0, l = 0, profit = 0, vol = 0;
+var logBox = document.getElementById('tradeLog');
+logBox.innerHTML = '';
+deals.forEach(function(d) {
+vol += stake;
+var diff = d.win ? (stake * rate / 100) : -stake;
+if (d.win) w++; else l++;
+profit += diff;
+var row = document.createElement('div');
+row.className = 'log-item';
+row.innerHTML = '' + d.pair + ' (' + d.tf + ' • ' + d.time + ')' +
+'' + (d.win ? '+$' : '-$') + Math.abs(diff).toFixed(2) + '';
+logBox.appendChild(row);
+});
+if (!deals.length) {
+logBox.innerHTML = 'Пока нет записанных сделок';
 }
-var selClass = (pair === selectedPair) ? ' sel' : '';
-return '' +
-'' + pair + '' +
-badgeHtml +
-'';
-}).join('');
+document.getElementById('valWin').textContent = w;
+document.getElementById('valLoss').textContent = l;
+document.getElementById('valCount').textContent = deals.length;
+document.getElementById('valVol').textContent = '$' + vol.toFixed(2);
+document.getElementById('valRate').textContent = deals.length ? Math.round((w / deals.length) * 100) + '%' : '0%';
+var pEl = document.getElementById('valProfit');
+pEl.textContent = (profit > 0 ? '+' : '') + '$' + profit.toFixed(2);
+pEl.className = profit > 0 ? 'green' : (profit < 0 ? 'red' : '');
 }
-function pickPair(pair) {
-selectedPair = pair;
-document.getElementById('ap').innerText = pair;
-renderGrid();
-}
-function setTf(tf, el) {
-timeframe = tf;
-var tfs = document.querySelectorAll('.tf');
-for (var i = 0; i < tfs.length; i++) tfs[i].classList.remove('act');
-el.classList.add('act');
-}
-function scanAll() {
-var btn = document.getElementById('scanBtn');
-btn.innerText = '⏳ СКАНИРОВАНИЕ РЫНКА...';
+document.querySelectorAll('.bar-btn').forEach(function(btn) {
+btn.onclick = function() {
+document.querySelectorAll('.tab-view').forEach(function(v) { v.classList.remove('open'); });
+document.querySelectorAll('.bar-btn').forEach(function(b) { b.classList.remove('active'); });
+document.getElementById(btn.getAttribute('data-target')).classList.add('open');
+btn.classList.add('active');
+};
+});
+document.querySelectorAll('.tf-item').forEach(function(btn) {
+btn.onclick = function() {
+document.querySelectorAll('.tf-item').forEach(function(b) { b.classList.remove('active'); });
+btn.classList.add('active');
+activeTf = btn.getAttribute('data-tf');
+};
+});
+document.getElementById('scanTrigger').onclick = function() {
+var btn = this;
+btn.textContent = '⏳ СКАНИРОВАНИЕ...';
 btn.disabled = true;
 fetch('/api/scan', {
 method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ timeframe: timeframe })
-})
-.then(function(r) { return r.json(); })
-.then(function(data) {
-if (data.results) {
-var bestPair = null;
-var bestConf = -1;
-data.results.forEach(function(item) {
-scanData[item.pair] = item;
-if (item.direction !== 'WAIT' && item.confidence > bestConf) {
-bestConf = item.confidence;
-bestPair = item.pair;
+headers: {'Content-Type': 'application/json'},
+body: JSON.stringify({timeframe: activeTf})
+}).then(function(r) { return r.json(); }).then(function(res) {
+if (res.results) {
+var topPair = null, topVal = -1;
+res.results.forEach(function(it) {
+cache[it.pair] = it;
+if (it.direction !== 'WAIT' && it.confidence > topVal) {
+topVal = it.confidence;
+topPair = it.pair;
 }
 });
-if (bestPair) {
-selectedPair = bestPair;
-document.getElementById('ap').innerText = bestPair;
+if (topPair) {
+activeAsset = topPair;
+document.getElementById('curPair').textContent = topPair;
 }
-renderGrid();
+drawCards();
 }
-btn.innerText = '🔍 СКАНИРОВАТЬ ПАРЫ (%)';
+btn.textContent = '🔍 СКАНИРОВАТЬ ПАРЫ (%)';
 btn.disabled = false;
-})
-.catch(function() {
-alert('Ошибка соединения с сервером');
-btn.innerText = '🔍 СКАНИРОВАТЬ ПАРЫ (%)';
+}).catch(function() {
+btn.textContent = '🔍 СКАНИРОВАТЬ ПАРЫ (%)';
 btn.disabled = false;
 });
-}
-function getSignal() {
-var sb = document.getElementById('sb');
-sb.innerText = '⏳ АНАЛИЗ ГРАФИКА...';
-sb.disabled = true;
+};
+document.getElementById('sigTrigger').onclick = function() {
+var btn = this;
+btn.textContent = '⏳ АНАЛИЗ...';
+btn.disabled = true;
 fetch('/api/signal', {
 method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ pair: selectedPair, timeframe: timeframe })
-})
-.then(function(r) { return r.json(); })
-.then(function(d) {
-scanData[selectedPair] = d;
-renderGrid();
-var rb = document.getElementById('rb');
-rb.style.display = 'block';
-document.getElementById('rt').innerText = selectedPair + ' • Таймфрейм: ' + timeframe;
-var ra = document.getElementById('ra');
-var rd = document.getElementById('rd');
+headers: {'Content-Type': 'application/json'},
+body: JSON.stringify({pair: activeAsset, timeframe: activeTf})
+}).then(function(r) { return r.json(); }).then(function(d) {
+cache[activeAsset] = d;
+drawCards();
+var box = document.getElementById('sigBox');
+box.style.display = 'block';
+document.getElementById('sigHead').textContent = activeAsset + ' • ' + activeTf;
+var ar = document.getElementById('sigArrow');
+var dr = document.getElementById('sigDir');
 if (d.direction === 'WAIT') {
-ra.innerText = '⏸';
-ra.className = 'arr wait';
-rd.innerText = 'НЕТ СИГНАЛА (ФЛЭТ)';
-rd.className = 'wait';
+ar.textContent = '⏸'; ar.className = 'arrow amber';
+dr.textContent = 'НЕТ СИГНАЛА (ФЛЭТ)'; dr.className = 'amber';
 } else if (d.direction === 'UP') {
-ra.innerText = '⬆';
-ra.className = 'arr up';
-rd.innerText = 'ВВЕРХ (BUY) • ' + d.confidence + '%';
-rd.className = 'up';
+ar.textContent = '⬆'; ar.className = 'arrow green';
+dr.textContent = 'ВВЕРХ • ' + d.confidence + '%'; dr.className = 'green';
 } else {
-ra.innerText = '⬇';
-ra.className = 'arr dn';
-rd.innerText = 'ВНИЗ (SELL) • ' + d.confidence + '%';
-rd.className = 'dn';
+ar.textContent = '⬇'; ar.className = 'arrow red';
+dr.textContent = 'ВНИЗ • ' + d.confidence + '%'; dr.className = 'red';
 }
-document.getElementById('rs').innerText = d.reason || '';
-sb.innerText = 'ПОЛУЧИТЬ СИГНАЛ';
-sb.disabled = false;
-})
-.catch(function() {
-alert('Ошибка сети при получении сигнала');
-sb.innerText = 'ПОЛУЧИТЬ СИГНАЛ';
-sb.disabled = false;
+document.getElementById('sigDesc').textContent = d.reason || '';
+btn.textContent = 'ПОЛУЧИТЬ СИГНАЛ';
+btn.disabled = false;
+}).catch(function() {
+btn.textContent = 'ПОЛУЧИТЬ СИГНАЛ';
+btn.disabled = false;
 });
+};
+function addDeal(isWin) {
+var dt = new Date();
+var tm = String(dt.getHours()).padStart(2,'0') + ':' + String(dt.getMinutes()).padStart(2,'0');
+deals.unshift({pair: activeAsset, tf: activeTf, time: tm, win: isWin});
+recalcStats();
+var m = document.getElementById('msg');
+m.textContent = isWin ? '✅ Записан ПЛЮС' : '❌ Записан МИНУС';
+m.style.color = isWin ? '#00e676' : '#ff3d57';
+m.style.opacity = '1';
+setTimeout(function() { m.style.opacity = '0'; }, 1800);
 }
-function recordTrade(isWin) {
-var bet = parseFloat(document.getElementById('betAmount').value) || 10;
-var payout = parseFloat(document.getElementById('payoutPct').value) || 85;
-totalTurnover += bet;
-var delta = 0;
-if (isWin) {
-wins++;
-delta = bet * (payout / 100);
-netProfit += delta;
-} else {
-losses++;
-delta = -bet;
-netProfit -= bet;
-}
-var now = new Date();
-var timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
-historyList.unshift({
-pair: selectedPair,
-tf: timeframe,
-time: timeStr,
-isWin: isWin,
-amount: delta
-});
-updateProfitUI();
-var toast = document.getElementById('toast');
-toast.innerText = isWin ? ('✅ Записан ПЛЮС: +$' + delta.toFixed(2)) : ('❌ Записан МИНУС: -$' + bet.toFixed(2));
-toast.style.color = isWin ? '#00e676' : '#ff3d57';
-toast.style.opacity = '1';
-setTimeout(function() { toast.style.opacity = '0'; }, 2000);
-}
-function updateProfitUI() {
-document.getElementById('wc').innerText = wins;
-document.getElementById('lc').innerText = losses;
-var total = wins + losses;
-var wr = total > 0 ? Math.round((wins / total) * 100) : 0;
-document.getElementById('wr').innerText = wr + '%';
-var npEl = document.getElementById('netProfit');
-var sign = netProfit > 0 ? '+' : '';
-npEl.innerText = sign + '$' + netProfit.toFixed(2);
-npEl.className = netProfit > 0 ? 'up' : (netProfit < 0 ? 'dn' : '');
-document.getElementById('turnover').innerText = '$' + totalTurnover.toFixed(2);
-document.getElementById('totalDeals').innerText = total;
-var hl = document.getElementById('hl');
-if (historyList.length === 0) {
-hl.innerHTML = 'Сделок пока нет. Отмечайте результаты на вкладке «Сигналы».';
-} else {
-hl.innerHTML = historyList.map(function(item) {
-var resText = item.isWin ? ('+$' + item.amount.toFixed(2)) : ('-$' + Math.abs(item.amount).toFixed(2));
-return '' +
-'' + item.pair + ' (' + item.tf + ' • ' + item.time + ')' +
-'' + resText + '' +
-'';
-}).join('');
-}
-}
-function resetStats() {
-wins = 0;
-losses = 0;
-totalTurnover = 0;
-netProfit = 0;
-historyList = [];
-updateProfitUI();
-}
-renderGrid();
-updateProfitUI();
+document.getElementById('btnPlus').onclick = function() { addDeal(true); };
+document.getElementById('btnMinus').onclick = function() { addDeal(false); };
+document.getElementById('inpStake').oninput = recalcStats;
+document.getElementById('inpRate').oninput = recalcStats;
+document.getElementById('btnClear').onclick = function() { deals = []; recalcStats(); };
+drawCards();
+recalcStats();
 if (window.Telegram && window.Telegram.WebApp) {
-try {
-Telegram.WebApp.ready();
-Telegram.WebApp.expand();
-} catch (e) {}
+try { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } catch(e) {}
 }
+})();
