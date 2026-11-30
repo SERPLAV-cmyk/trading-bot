@@ -113,7 +113,7 @@ def analyze_smc(df):
 
     return up, dn, b_sc, s_sc
 def get_candles(pair, tf):
-     clean = pair.replace(' OTC', '').replace(' (Золото)', '').replace(' (Срібло)', '').strip()
+    clean = pair.replace(' OTC', '').replace(' (Золото)', '').replace(' (Срібло)', '').strip()
     gran = {'1 мин': 60, '5 мин': 300, '15 мин': 900}.get(tf, 300)
 
 
