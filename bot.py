@@ -1,69 +1,32 @@
 import os
 import threading
-from flask import Flask
+from flask import Flask, render_template, request, jsonify
 import pandas as pd
 import requests
 import telebot
 from telebot import types
 
-# Сюди вставте ваші реальні ключі або додайте їх у налаштуваннях Render (Environment)
+# Ключі (краще задавати через Environment Variables на Render)
 TG_TOKEN = os.environ.get('TG_TOKEN', 'ВАШ_TELEGRAM_ТОКЕН')
 TD_API_KEY = os.environ.get('TD_API_KEY', '05e301ead17648c4923030178b2269b6')
+WEBAPP_URL = os.environ.get('WEBAPP_URL', 'https://onrender.com')
 
 bot = telebot.TeleBot(TG_TOKEN)
 app = Flask(__name__)
 
-
-@app.route('/')
-def home():
-    return 'Bot is running!'
-
-
-def run_web():
-    port = int(os.environ.get('PORT', 8080))
-    app.run(host='0.0.0.0', port=port)
-
-
 PAIRS = [
-    'EUR/USD',
-    'GBP/USD',
-    'USD/JPY',
-    'USD/CHF',
-    'AUD/USD',
-    'USD/CAD',
-    'NZD/USD',
-    'EUR/GBP',
-    'EUR/JPY',
-    'EUR/CHF',
-    'EUR/AUD',
-    'EUR/CAD',
-    'EUR/NZD',
-    'GBP/JPY',
-    'GBP/CHF',
-    'GBP/AUD',
-    'GBP/CAD',
-    'GBP/NZD',
-    'AUD/JPY',
-    'AUD/CHF',
-    'AUD/CAD',
-    'AUD/NZD',
-    'CAD/JPY',
-    'CAD/CHF',
-    'CHF/JPY',
-    'NZD/JPY',
-    'NZD/CHF',
-    'NZD/CAD',
+    'EUR/USD', 'GBP/USD', 'USD/JPY', 'USD/CHF', 'AUD/USD', 'USD/CAD', 'NZD/USD',
+    'EUR/GBP', 'EUR/JPY', 'EUR/CHF', 'EUR/AUD', 'EUR/CAD', 'EUR/NZD', 'GBP/JPY',
+    'GBP/CHF', 'GBP/AUD', 'GBP/CAD', 'GBP/NZD', 'AUD/JPY', 'AUD/CHF', 'AUD/CAD',
+    'AUD/NZD', 'CAD/JPY', 'CAD/CHF', 'CHF/JPY', 'NZD/JPY', 'NZD/CHF', 'NZD/CAD',
 ]
 
 TIMEFRAMES = {
-    '1 мин': '1min',
-    '3 мин': '3min_custom',
-    '5 мин': '5min',
-    '10 мин': '10min_custom',
-    '15 мин': '15min',
+    '3': '3min_custom',
+    '5': '5min',
+    '10': '10min_custom',
+    '15': '15min',
 }
-
-user_pair = {}
 
 
 def calc_indicators(df):
@@ -71,76 +34,142 @@ def calc_indicators(df):
     high = df['high']
     low = df['low']
 
-    # EMA 9, 21, 50
+    # 1. EMA 9, 21, 50, 100
     df['EMA_9'] = close.ewm(span=9, adjust=False).mean()
     df['EMA_21'] = close.ewm(span=21, adjust=False).mean()
     df['EMA_50'] = close.ewm(span=50, adjust=False).mean()
+    df['EMA_100'] = close.ewm(span=100, adjust=False).mean()
 
-    # RSI 14
+    # 2. RSI 14
     delta = close.diff()
     gain = delta.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
     loss = (-delta.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean()
     rs = gain / loss.replace(0, 1e-10)
     df['RSI'] = 100 - (100 / (1 + rs))
 
-    # Stochastic (14, 3)
+    # 3. Stochastic (14, 3)
     low14 = low.rolling(14).min()
     high14 = high.rolling(14).max()
     df['STOCH_K'] = 100 * (close - low14) / (high14 - low14).replace(0, 1e-10)
     df['STOCH_D'] = df['STOCH_K'].rolling(3).mean()
 
-    # MACD (12, 26, 9)
+    # 4. MACD (12, 26, 9)
     ema12 = close.ewm(span=12, adjust=False).mean()
     ema26 = close.ewm(span=26, adjust=False).mean()
     df['MACD'] = ema12 - ema26
     df['MACD_SIGNAL'] = df['MACD'].ewm(span=9, adjust=False).mean()
     df['MACD_HIST'] = df['MACD'] - df['MACD_SIGNAL']
 
-    # Bollinger Bands (20, 2)
+    # 5. Bollinger Bands (20, 2)
     sma20 = close.rolling(20).mean()
     std20 = close.rolling(20).std()
     df['BB_HIGH'] = sma20 + 2 * std20
     df['BB_LOW'] = sma20 - 2 * std20
 
-    # CCI (14)
-    tp = (high + low + close) / 3
-    sma_tp = tp.rolling(14).mean()
-    mad = tp.rolling(14).apply(lambda x: abs(x - x.mean()).mean(), raw=True)
-    df['CCI'] = (tp - sma_tp) / (0.015 * mad.replace(0, 1e-10))
-
-    # Williams %R (14)
-    df['WILLR'] = -100 * (high14 - close) / (high14 - low14).replace(0, 1e-10)
-
-    # ADX (14)
+    # 6. ATR (14) та Keltner Channel (20, 1.5)
     prev_close = close.shift(1)
     tr = pd.concat(
         [high - low, (high - prev_close).abs(), (low - prev_close).abs()],
         axis=1,
     ).max(axis=1)
+    df['ATR'] = tr.ewm(alpha=1 / 14, adjust=False).mean()
+    ema20 = close.ewm(span=20, adjust=False).mean()
+    df['KC_HIGH'] = ema20 + 1.5 * df['ATR']
+    df['KC_LOW'] = ema20 - 1.5 * df['ATR']
+
+    # 7. CCI (14)
+    tp = (high + low + close) / 3
+    sma_tp = tp.rolling(14).mean()
+    mad = tp.rolling(14).apply(lambda x: abs(x - x.mean()).mean(), raw=True)
+    df['CCI'] = (tp - sma_tp) / (0.015 * mad.replace(0, 1e-10))
+
+    # 8. Williams %R (14)
+    df['WILLR'] = -100 * (high14 - close) / (high14 - low14).replace(0, 1e-10)
+
+    # 9. ADX (14)
     up_move = high - high.shift(1)
     down_move = low.shift(1) - low
     plus_dm = up_move.where((up_move > down_move) & (up_move > 0), 0.0)
     minus_dm = down_move.where((down_move > up_move) & (down_move > 0), 0.0)
-    atr14 = tr.ewm(alpha=1 / 14, adjust=False).mean()
-    plus_di = 100 * (plus_dm.ewm(alpha=1 / 14, adjust=False).mean() / atr14.replace(0, 1e-10))
-    minus_di = 100 * (minus_dm.ewm(alpha=1 / 14, adjust=False).mean() / atr14.replace(0, 1e-10))
+    plus_di = 100 * (plus_dm.ewm(alpha=1 / 14, adjust=False).mean() / df['ATR'].replace(0, 1e-10))
+    minus_di = 100 * (minus_dm.ewm(alpha=1 / 14, adjust=False).mean() / df['ATR'].replace(0, 1e-10))
     dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, 1e-10)
     df['ADX'] = dx.ewm(alpha=1 / 14, adjust=False).mean()
+
+    # 10. Ichimoku Tenkan-sen (9) & Kijun-sen (26)
+    df['TENKAN'] = (high.rolling(9).max() + low.rolling(9).min()) / 2
+    df['KIJUN'] = (high.rolling(26).max() + low.rolling(26).min()) / 2
+
+    # 11. Спрощений Parabolic SAR тренд
+    df['PSAR_BULL'] = (close > df['EMA_9']) & (low > low.shift(1))
+    df['PSAR_BEAR'] = (close < df['EMA_9']) & (high < high.shift(1))
 
     return df
 
 
-def analyze_market(symbol, tf_code):
+def calc_pitchfork_and_fibo(df):
+    """Розрахунок Вил Ендрюса (Andrews' Pitchfork) та рівнів Фібоначчі."""
+    recent = df.tail(30).reset_index(drop=True)
+    highs = recent['high'].values
+    lows = recent['low'].values
+    closes = recent['close'].values
+
+    max_idx = int(recent['high'].idxmax())
+    min_idx = int(recent['low'].idxmin())
+    swing_high = highs[max_idx]
+    swing_low = lows[min_idx]
+    diff = max(swing_high - swing_low, 1e-6)
+
+    # Рівні Фібоначчі (Золота виделка 0.5 - 0.618)
+    if min_idx < max_idx:
+        # Був імпульс вгору -> шукаємо корекцію вниз до 0.5 / 0.618
+        fib_50 = swing_high - 0.5 * diff
+        fib_618 = swing_high - 0.618 * diff
+        fibo_trend = 'UP'
+    else:
+        # Був імпульс вниз -> шукаємо корекцію вгору до 0.5 / 0.618
+        fib_50 = swing_low + 0.5 * diff
+        fib_618 = swing_low + 0.618 * diff
+        fibo_trend = 'DOWN'
+
+    # Вила Ендрюса (P0 -> P1/P2)
+    p0_idx = 0
+    p0_val = (highs[0] + lows[0]) / 2
+    mid_point = (swing_high + swing_low) / 2
+    mid_idx = max(max_idx, min_idx, 1)
+
+    slope = (mid_point - p0_val) / max(mid_idx - p0_idx, 1)
+    curr_idx = len(recent) - 1
+    median_line = p0_val + slope * (curr_idx - p0_idx)
+    half_width = diff / 2
+    upper_tine = median_line + half_width
+    lower_tine = median_line - half_width
+
+    return {
+        'fibo_trend': fibo_trend,
+        'fib_50': fib_50,
+        'fib_618': fib_618,
+        'median_line': median_line,
+        'upper_tine': upper_tine,
+        'lower_tine': lower_tine,
+        'price': closes[-1],
+    }
+
+
+def analyze_market_data(symbol, minutes_str):
+    tf_code = TIMEFRAMES.get(str(minutes_str), '5min')
+
     if tf_code == '3min_custom':
         api_interval = '1min'
-        output_size = 150
+        output_size = 180
     elif tf_code == '10min_custom':
         api_interval = '5min'
-        output_size = 100
+        output_size = 120
     else:
         api_interval = tf_code
-        output_size = 60
-    api_url = 'https://api.twelvedata.com/time_series'
+        output_size = 90
+
+    api_url = 'https://twelvedata.com'
     params = {
         'symbol': symbol,
         'interval': api_interval,
@@ -149,15 +178,13 @@ def analyze_market(symbol, tf_code):
     }
 
     try:
-        response = requests.get(api_url, params=params, timeout=10).json()
-
-    
+        response = requests.get(api_url, params=params, timeout=12).json()
 
         if 'values' not in response:
-            err_msg = response.get('message', 'Неизвестная ошибка API')
+            err_msg = response.get('message', 'Помилка API')
             if 'API credits' in err_msg:
-                return '⏳ Слишком много запросов в минуту (лимит 8/мин). Подождите 30 секунд и нажмите снова.'
-            return f'⚠️ Ошибка получения данных: {err_msg}'
+                return {'error': '⏳ Ліміт запитів API (8/хв). Зачекайте 25 сек.'}
+            return {'error': f'⚠️ Помилка даних: {err_msg}'}
 
         df = pd.DataFrame(response['values'])
         df = df.iloc[::-1].reset_index(drop=True)
@@ -175,246 +202,203 @@ def analyze_market(symbol, tf_code):
                 .reset_index()
             )
 
-        if len(df) < 30:
-            return '⚠️ Недостаточно свечей для глубокого анализа. Попробуйте другой таймфрейм.'
+        if len(df) < 35:
+            return {'error': '⚠️ Недостатньо свічок для аналізу. Оберіть інший час.'}
 
         df = calc_indicators(df)
+        forks = calc_pitchfork_and_fibo(df)
 
         last = df.iloc[-1]
         prev = df.iloc[-2]
         prev2 = df.iloc[-3]
+        prev5 = df.iloc[-6]
 
         bull_score = 0
         bear_score = 0
         reasons_up = []
         reasons_down = []
 
-        # 1. RSI (14)
+        # 1. RSI (14) + Дивергенція RSI
         if last['RSI'] < 35:
             bull_score += 2
-            reasons_up.append(f"RSI перепродан ({round(last['RSI'], 1)})")
-        elif last['RSI'] < 48:
-            bull_score += 1
+            reasons_up.append(f"RSI перепроданий ({round(last['RSI'], 1)})")
         elif last['RSI'] > 65:
             bear_score += 2
-            reasons_down.append(f"RSI перекуплен ({round(last['RSI'], 1)})")
-        elif last['RSI'] > 52:
-            bear_score += 1
+            reasons_down.append(f"RSI перекуплений ({round(last['RSI'], 1)})")
+
+        if last['low'] < prev5['low'] and last['RSI'] > prev5['RSI'] and last['RSI'] < 45:
+            bull_score += 3
+            reasons_up.append('Бичача дивергенція RSI ⚡')
+        elif last['high'] > prev5['high'] and last['RSI'] < prev5['RSI'] and last['RSI'] > 55:
+            bear_score += 3
+            reasons_down.append('Ведмежа дивергенція RSI ⚡')
 
         # 2. Stochastic
-        if last['STOCH_K'] < 25:
+        if last['STOCH_K'] < 25 and last['STOCH_K'] > last['STOCH_D']:
             bull_score += 2
-            reasons_up.append('Stochastic в зоне покупок')
-        elif last['STOCH_K'] > 75:
+            reasons_up.append('Stochastic розворот вгору')
+        elif last['STOCH_K'] > 75 and last['STOCH_K'] < last['STOCH_D']:
             bear_score += 2
-            reasons_down.append('Stochastic в зоне продаж')
+            reasons_down.append('Stochastic розворот вниз')
 
         # 3. MACD
-        if last['MACD_HIST'] > 0 and last['MACD'] > 0:
+        if last['MACD_HIST'] > 0 and last['MACD_HIST'] > prev['MACD_HIST']:
             bull_score += 2
-            reasons_up.append('MACD бычий импульс')
-        elif last['MACD_HIST'] < 0 and last['MACD'] < 0:
+            reasons_up.append('MACD посилення вгору')
+        elif last['MACD_HIST'] < 0 and last['MACD_HIST'] < prev['MACD_HIST']:
             bear_score += 2
-            reasons_down.append('MACD медвежий импульс')
+            reasons_down.append('MACD посилення вниз')
 
-        # 4. Bollinger Bands (Отбой от границ)
+        # 4. Bollinger Bands + Keltner Squeeze
         if last['low'] <= last['BB_LOW']:
             bull_score += 2
-            reasons_up.append('Отбой от нижней границы Bollinger')
+            reasons_up.append('Відбій від нижньої лінії Bollinger')
         elif last['high'] >= last['BB_HIGH']:
             bear_score += 2
-            reasons_down.append('Отбой от верхней границы Bollinger')
+            reasons_down.append('Відбій від верхньої лінії Bollinger')
 
-        # 5. EMA Тренд (9 / 21 / 50)
-        if last['EMA_9'] > last['EMA_21']:
-            bull_score += 1
-            if last['close'] > last['EMA_50']:
-                bull_score += 1
-                reasons_up.append('Восходящий тренд (EMA)')
-        else:
-            bear_score += 1
-            if last['close'] < last['EMA_50']:
-                bear_score += 1
-                reasons_down.append('Нисходящий тренд (EMA)')
+        if last['BB_HIGH'] < last['KC_HIGH'] and last['BB_LOW'] > last['KC_LOW']:
+            if last['close'] > prev['close']:
+                bull_score += 2
+                reasons_up.append('Вихід зі стиснення Bollinger+Keltner')
+            else:
+                bear_score += 2
+                reasons_down.append('Вихід зі стиснення Bollinger+Keltner')
 
-        # 6. CCI и Williams %R
-        if last['CCI'] < -100:
-            bull_score += 1
-            reasons_up.append('CCI сигнал вверх')
-        elif last['CCI'] > 100:
-            bear_score += 1
-            reasons_down.append('CCI сигнал вниз')
-
-        if last['WILLR'] < -80:
-            bull_score += 1
-        elif last['WILLR'] > -20:
-            bear_score += 1
-
-        # 7. Имбаланс (FVG - текущий и тест исторического FVG)
-        fvg_up = last['low'] > prev2['high']
-        fvg_down = last['high'] < prev2['low']
-        if fvg_up:
+        # 5. EMA (9 / 21 / 50 / 100)
+        if last['EMA_9'] > last['EMA_21'] and last['close'] > last['EMA_50']:
             bull_score += 2
-            reasons_up.append('Бычий имбаланс (FVG)')
-        elif fvg_down:
+            reasons_up.append('Стійкий тренд вгору (EMA 9/21/50)')
+        elif last['EMA_9'] < last['EMA_21'] and last['close'] < last['EMA_50']:
             bear_score += 2
-            reasons_down.append('Медвежий имбаланс (FVG)')
+            reasons_down.append('Стійкий тренд вниз (EMA 9/21/50)')
 
-        # Проверка возврата цены в недавний FVG (за последние 12 свечей)
-        for i in range(len(df) - 12, len(df) - 3):
-            if i >= 2:
-                gap_low = df.iloc[i - 2]['high']
-                gap_high = df.iloc[i]['low']
-                if gap_high > gap_low and gap_low <= last['low'] <= gap_high:
-                    bull_score += 2
-                    reasons_up.append('Тест зоны бычьего имбаланса (FVG)')
-                    break
-                bear_gap_high = df.iloc[i - 2]['low']
-                bear_gap_low = df.iloc[i]['high']
-                if bear_gap_high > bear_gap_low and bear_gap_low <= last['high'] <= bear_gap_high:
-                    bear_score += 2
-                    reasons_down.append('Тест зоны медвежьего имбаланса (FVG)')
-                    break
+        # 6. Ichimoku (Tenkan / Kijun) та Parabolic SAR
+if last['TENKAN'] > last['KIJUN'] and last['close'] > last['KIJUN']:
+bull_score += 2
+reasons_up.append('Ішимоку: золотий хрест Tenkan/Kijun')
+elif last['TENKAN'] < last['KIJUN'] and last['close'] < last['KIJUN']:
+bear_score += 2
+reasons_down.append('Ішимоку: мертвий хрест Tenkan/Kijun')
+if last['PSAR_BULL']:
+bull_score += 1
+elif last['PSAR_BEAR']:
+bear_score += 1
+# 7. CCI та Williams %R
+if last['CCI'] < -100:
+bull_score += 1
+reasons_up.append('CCI в зоні покупок')
+elif last['CCI'] > 100:
+bear_score += 1
+reasons_down.append('CCI в зоні продажів')
+if last['WILLR'] < -80:
+bull_score += 1
+elif last['WILLR'] > -20:
+bear_score += 1
+# 8. ВИЛКИ: Вила Ендрюса (Andrews' Pitchfork)
+price = last['close']
+fork_band = max(forks['upper_tine'] - forks['lower_tine'], 1e-6)
+if abs(price - forks['lower_tine']) <= fork_band * 0.15:
+bull_score += 3
+reasons_up.append('Вила Ендрюса: відбій від нижнього зубця 🔱')
+elif abs(forks['upper_tine'] - price) <= fork_band * 0.15:
+bear_score += 3
+reasons_down.append('Вила Ендрюса: відбій від верхнього зубця 🔱')
+# 9. ВИЛКИ: Золота зона Фібоначчі (0.5 - 0.618)
+fib_low = min(forks['fib_50'], forks['fib_618'])
+fib_high = max(forks['fib_50'], forks['fib_618'])
+if fib_low <= price <= fib_high:
+if forks['fibo_trend'] == 'UP':
+bull_score += 3
+reasons_up.append('Золота виделка Фібоначчі (0.5–0.618) 📐')
+else:
+bear_score += 3
+reasons_down.append('Золота виделка Фібоначчі (0.5–0.618) 📐')
+# 10. Імбаланс (FVG) та свічкові патерни
+if last['low'] > prev2['high']:
+bull_score += 2
+reasons_up.append('Бичачий імбаланс (FVG)')
+elif last['high'] < prev2['low']:
+bear_score += 2
+reasons_down.append('Ведмежий імбаланс (FVG)')
+body = abs(last['close'] - last['open'])
+lower_wick = min(last['open'], last['close']) - last['low']
+upper_wick = last['high'] - max(last['open'], last['close'])
+if lower_wick > body * 2 and upper_wick < body * 0.6:
+bull_score += 2
+reasons_up.append('Паттерн: Пін-бар / Молот вгору')
+elif upper_wick > body * 2 and lower_wick < body * 0.6:
+bear_score += 2
+reasons_down.append('Паттерн: Пін-бар вниз')
+# Підрахунок результату
+adx_val = last['ADX']
+total_score = bull_score + bear_score
+if total_score == 0:
+win_prob = 50
+else:
+win_prob = int((max(bull_score, bear_score) / total_score) * 100)
+win_prob = min(94, max(60, win_prob))
+diff = abs(bull_score - bear_score)
+if diff < 2 or adx_val < 14:
+return {
+'direction': 'PAUSE',
+'win_prob': 50,
+'entry': str(price),
+'bull_score': bull_score,
+'bear_score': bear_score,
+'reasons': ['Ринок у вузькому флеті (низький ADX), краще зачекати імпульс'],
+}
+elif bull_score > bear_score:
+optimal_entry = min(price, round((price + last['EMA_9']) / 2, 5))
+return {
+'direction': 'BUY',
+'win_prob': win_prob,
+'entry': f'{optimal_entry} (ринок: {price})',
+'bull_score': bull_score,
+'bear_score': bear_score,
+'reasons': reasons_up[:5] if reasons_up else ['Перевага бичачих індикаторів'],
+}
+else:
+optimal_entry = max(price, round((price + last['EMA_9']) / 2, 5))
+return {
+'direction': 'SELL',
+'win_prob': win_prob,
+'entry': f'{optimal_entry} (ринок: {price})',
+'bull_score': bull_score,
+'bear_score': bear_score,
+'reasons': reasons_down[:5] if reasons_down else ['Перевага ведмежих індикаторів'],
+}
+except Exception as e:
+return {'error': f'❌ Помилка сервера: {str(e)}'}
 
-        # 8. Уровни поддержки / сопротивления (за 25 свечей)
-        support = df['low'].tail(25).min()
-        resistance = df['high'].tail(25).max()
-        price = last['close']
-        channel = max(resistance - support, 1e-6)
+--- ВЕБ-МАРШРУТИ ДЛЯ TELEGRAM MINI APP ---
 
-        if abs(price - support) <= channel * 0.12:
-            bull_score += 2
-            reasons_up.append('Отбой от уровня поддержки')
-        elif abs(resistance - price) <= channel * 0.12:
-            bear_score += 2
-            reasons_down.append('Отбой от уровня сопротивления')
+@app.route('/')
+def index():
+return render_template('index.html')
+@app.route('/api/signal', methods=['POST'])
+def api_signal():
+data = request.get_json() or {}
+symbol = data.get('pair', 'EUR/USD')
+minutes = data.get('minutes', 5)
+result = analyze_market_data(symbol, minutes)
+return jsonify(result)
+def run_web():
+port = int(os.environ.get('PORT', 8080))
+app.run(host='0.0.0.0', port=port)
 
-        # 9. Свечные паттерны (Price Action)
-        body = abs(last['close'] - last['open'])
-        full_range = max(last['high'] - last['low'], 1e-6)
-        lower_wick = min(last['open'], last['close']) - last['low']
-        upper_wick = last['high'] - max(last['open'], last['close'])
-
-        # Пин-бар / Молот вверх
-        if lower_wick > body * 2 and upper_wick < body * 0.6:
-            bull_score += 2
-            reasons_up.append('Свечной паттерн: Пин-бар / Молот вверх')
-        # Пин-бар / Падающая звезда вниз
-        elif upper_wick > body * 2 and lower_wick < body * 0.6:
-            bear_score += 2
-            reasons_down.append('Свечной паттерн: Пин-бар вниз')
-
-                # Бычье / Медвежье поглощение
-        bull_engulf = prev['close'] < prev['open'] and last['close'] > last['open']
-        if bull_engulf and last['close'] > prev['open']:
-            bull_score += 2
-            reasons_up.append('Паттерн: Бычье поглощение')
-
-        bear_engulf = prev['close'] > prev['open'] and last['close'] < last['open']
-        if bear_engulf and last['close'] < prev['open']:
-            bear_score += 2
-            reasons_down.append('Паттерн: Медвежье поглощение')
-
-        # 10. ADX (Сила тренда)
-        adx_val = last['ADX']
-        total_score = bull_score + bear_score
-        if total_score == 0:
-            win_prob = 50
-        else:
-            win_prob = int((max(bull_score, bear_score) / total_score) * 100)
-            win_prob = min(92, max(58, win_prob))
-
-        tf_label = {
-            '1min': '1 мин',
-            '3min_custom': '3 мин',
-            '5min': '5 мин',
-            '10min_custom': '10 мин',
-            '15min': '15 мин',
-        }.get(tf_code, tf_code)
-
-        diff = abs(bull_score - bear_score)
-
-        if diff < 2 or adx_val < 15:
-            direction = '⏸ ПАУЗА (Флэт / Нет четкого входа)'
-            entry_point = 'Ожидайте выхода цены из диапазона'
-            win_prob = 50
-            active_reasons = ['Рынок в боковике, высокий риск ложного пробоя']
-        elif bull_score > bear_score:
-            direction = '⬆️ ВВЕРХ (CALL)'
-            optimal_entry = min(price, round((price + last['EMA_9']) / 2, 5))
-            entry_point = f'Вход от {optimal_entry} (или по рынку {price})'
-            active_reasons = reasons_up if reasons_up else ['Перевес бычьих индикаторов']
-        else:
-            direction = '⬇️ ВНИЗ (PUT)'
-            optimal_entry = max(price, round((price + last['EMA_9']) / 2, 5))
-            entry_point = f'Вход от {optimal_entry} (или по рынку {price})'
-            active_reasons = reasons_down if reasons_down else ['Перевес медвежьих индикаторов']
-
-        reasons_text = '\n'.join([f'• {r}' for r in active_reasons[:5]])
-
-        msg = (
-            f'📊 **PRO-АНАЛИЗ: {symbol} ({tf_label})**\n'
-            f'━━━━━━━━━━━━━━━━━━━━\n'
-            f'1️⃣ **Направление:** {direction}\n'
-            f'2️⃣ **Вероятность плюса:** `{win_prob}%`\n'
-            f'3️⃣ **Точка входа:** `{entry_point}`\n'
-            f'━━━━━━━━━━━━━━━━━━━━\n'
-            f'📈 **Подтверждения ({bull_score} 🟢 / {bear_score} 🔴):**\n'
-            f'{reasons_text}\n\n'
-            f'⚠️ _Индикаторы: RSI, MACD, Stoch, BB, EMA, CCI, WillR, ADX, FVG, Свечи_'
-        )
-        return msg
-
-    except Exception as e:
-        return f'❌ Ошибка анализа: {e}'
-
+--- КОМАНДИ TELEGRAM БОТА ---
 
 @bot.message_handler(commands=['start'])
 def start(message):
-    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
-    markup.add(*[types.KeyboardButton(p) for p in PAIRS])
-    bot.send_message(
-        message.chat.id,
-        '👋 Выберите валютную пару Forex для PRO-анализа:',
-        reply_markup=markup,
-    )
-
-
-@bot.message_handler(func=lambda m: m.text in PAIRS)
-def choose_tf(message):
-    user_pair[message.chat.id] = message.text
-    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
-    markup.add(
-        types.KeyboardButton('1 мин'),
-        types.KeyboardButton('3 мин'),
-        types.KeyboardButton('5 мин'),
-        types.KeyboardButton('10 мин'),
-        types.KeyboardButton('15 мин'),
-        types.KeyboardButton('⬅️ Все пары'),
-    )
-    bot.send_message(
-        message.chat.id,
-        f'✅ Выбрана пара **{message.text}**.\nВыберите время экспирации:',
-        parse_mode='Markdown',
-        reply_markup=markup,
-    )
-
-
-@bot.message_handler(func=lambda m: m.text == '⬅️ Все пары')
-def go_back(message):
-    start(message)
-
-
-@bot.message_handler(func=lambda m: m.text in TIMEFRAMES)
-def get_signal(message):
-    pair = user_pair.get(message.chat.id)
-    if not pair:
-        return start(message)
-    bot.send_message(message.chat.id, f'⏳ Сканирую {pair} ({message.text})...')
-    result = analyze_market(pair, TIMEFRAMES[message.text])
-    bot.send_message(message.chat.id, result, parse_mode='Markdown')
-
-
-if __name__ == '__main__':
-    threading.Thread(target=run_web, daemon=True).start()
-    bot.polling(none_stop=True)
+markup = types.InlineKeyboardMarkup()
+web_app = types.WebAppInfo(url=WEBAPP_URL)
+markup.add(types.InlineKeyboardButton(text='🚀 Відкрити PRO-Сигнали', web_app=web_app))
+bot.send_message(
+message.chat.id,
+'👋 Натисніть кнопку нижче, щоб відкрити торговий термінал із індикаторами та вилками:',
+reply_markup=markup,
+)
+if name == 'main':
+threading.Thread(target=run_web, daemon=True).start()
+bot.polling(none_stop=True)
