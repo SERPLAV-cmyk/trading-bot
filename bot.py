@@ -25,11 +25,12 @@ def get_candles(pair, tf):
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     }
     resp = requests.get(
-        f'https://yahoo.com{yf_pair}',
-        params={'interval': yf_tf, 'range': yf_range},
-        headers=headers,
-        timeout=5
-    )
+    f'https://query1.finance.yahoo.com/v8/finance/chart/{yf_pair}',
+    params={'interval': yf_tf, 'range': yf_range},
+    headers=headers,
+    timeout=5
+)
+
     data = resp.json()
     res = data['chart']['result'][0]
     q = res['indicators']['quote'][0]
@@ -46,11 +47,12 @@ def get_candles(pair, tf):
         yf_pair = pair.replace('/', '') + '=X'
         yf_tf = {'1 мин': '1m', '5 мин': '5m', '15 мин': '15m'}.get(tf, '5m')
         resp = requests.get(
-            f'https://yahoo.com{yf_pair}',
-            params={'interval': yf_tf, 'range': '1d'},
-            headers=headers,
-            timeout=8
-        )
+    f'https://query1.finance.yahoo.com/v8/finance/chart/{yf_pair}',
+    params={'interval': yf_tf, 'range': yf_range},
+    headers=headers,
+    timeout=5
+)
+
         data = resp.json()
         res = data['chart']['result'][0]
         q = res['indicators']['quote'][0]
