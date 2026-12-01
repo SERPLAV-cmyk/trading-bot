@@ -15,12 +15,13 @@ h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:
 .tab-view.open{display:block}
 .panel{background:#161b26;border:1px solid #232936;border-radius:14px;padding:14px;margin-bottom:12px}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px;max-height:310px;overflow-y:auto;padding-right:4px}
-.card{background:#161b26;border:2px solid #2a303c;border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70px}
+.card{background:#161b26;border:2px solid #2a303c;border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70px;transition:border-color .15s,background .15s}
 .card.active{border-color:#f5b014;background:rgba(245,176,20,.15)}
-.card-title{font-size:15px;font-weight:900;margin-bottom:4px}
+.card-title{font-size:15px;font-weight:900;margin-bottom:4px;color:#fff}
 .card-note{font-size:11px;color:#8b949e}
 .card-badge{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.35)}
 .btn-scan{width:100%;padding:12px;border-radius:12px;border:1px solid #f5b014;background:rgba(245,176,20,.12);color:#f5b014;font-size:13px;font-weight:800;margin-bottom:12px}
+.btn-scan:disabled,.btn-main:disabled{opacity:.6;cursor:not-allowed}
 .tf-row{display:flex;gap:8px;margin-bottom:12px}
 .tf-item{flex:1;padding:10px;border-radius:10px;border:1px solid #2a303c;background:#0b0e14;color:#8b949e;font-weight:700;font-size:13px}
 .tf-item.active{border-color:#f5b014;color:#f5b014;background:rgba(245,176,20,.15)}
@@ -43,6 +44,7 @@ h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:
 .kpi b{font-size:18px;display:block;margin-bottom:2px}
 .kpi small{font-size:11px;color:#8b949e}
 .log-item{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:8px;background:#0b0e14;font-size:13px;margin-top:6px}
+.log-empty{text-align:center;color:#8b949e;font-size:12px;padding:10px 0}
 .sec-h{color:#f5b014;font-size:15px;font-weight:800;margin-bottom:6px}
 .sec-p{color:#c9d1d9;font-size:13px;line-height:1.5;margin-bottom:8px}
 .sec-ul{padding-left:18px;color:#c9d1d9;font-size:13px;line-height:1.6}
@@ -102,7 +104,7 @@ h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:
       <div id="sigHead" style="font-size:12px;color:#8b949e"></div>
       <div class="arrow" id="sigArrow">⬆</div>
       <div id="sigDir" style="font-size:18px;font-weight:900"></div>
-      <div id="sigDesc" style="font-size:12px;color:#c9d1d9;margin-top:6px"></div>
+      <div id="sigDesc" style="font-size:12px;color:#c9d1d9;margin-top:6px;line-height:1.4"></div>
     </div>
 
     <div style="margin-top:14px;border-top:1px solid #232936;padding-top:10px">
@@ -172,30 +174,41 @@ h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:
     'NZD/CHF','CAD/JPY','CAD/CHF','CHF/JPY',
     'XAU/USD'
   ];
+
   var activeAsset = 'EUR/USD';
   var activeTf = '5 мин';
   var cache = {};
-  var deals = [];
-
-  function drawCards() {
-    var box = document.getElementById('pairCards');
-    box.innerHTML = '';
-    ASSETS.forEach(function(sym) {
-      var b = document.createElement('button');
-      b.type = 'button';
+var deals = [];
+try {
+var savedDeals = localStorage.getItem('fx_deals');
+if (savedDeals) deals = JSON.parse(savedDeals);
+var savedStake = localStorage.getItem('fx_stake');
+if (savedStake) document.getElementById('inpStake').value = savedStake;
+var savedRate = localStorage.getItem('fx_rate');
+if (savedRate) document.getElementById('inpRate').value = savedRate;
+} catch (e) {}
+function saveDeals() {
+try { localStorage.setItem('fx_deals', JSON.stringify(deals)); } catch (e) {}
+}
+function drawCards() {
+var box = document.getElementById('pairCards');
+box.innerHTML = '';
+ASSETS.forEach(function(sym) {
+var b = document.createElement('button');
+b.type = 'button';
 b.className = 'card' + (sym === activeAsset ? ' active' : '');
 var info = cache[sym];
-var sub = 'Выбрать пару';
+var subHtml = 'Выбрать пару';
 if (info) {
 if (info.direction === 'UP') {
-sub = '⬆ ' + info.confidence + '%';
+subHtml = '⬆ ' + info.confidence + '%';
 } else if (info.direction === 'DOWN') {
-sub = '⬇ ' + info.confidence + '%';
+subHtml = '⬇ ' + info.confidence + '%';
 } else {
-sub = '⏸ ' + info.confidence + '% (Флэт)';
+subHtml = '⏸ Флэт';
 }
 }
-b.innerHTML = '' + sym + '' + sub;
+b.innerHTML = '' + sym + '' + subHtml;
 b.onclick = function() {
 activeAsset = sym;
 document.getElementById('curPair').textContent = sym;
@@ -205,8 +218,14 @@ box.appendChild(b);
 });
 }
 function recalcStats() {
-var stake = parseFloat(document.getElementById('inpStake').value) || 10;
-var rate = parseFloat(document.getElementById('inpRate').value) || 85;
+var stakeInput = document.getElementById('inpStake').value;
+var rateInput = document.getElementById('inpRate').value;
+var stake = parseFloat(stakeInput) > 0 ? parseFloat(stakeInput) : 10;
+var rate = parseFloat(rateInput) > 0 ? parseFloat(rateInput) : 85;
+try {
+localStorage.setItem('fx_stake', stake);
+localStorage.setItem('fx_rate', rate);
+} catch (e) {}
 var w = 0, l = 0, profit = 0, vol = 0;
 var logBox = document.getElementById('tradeLog');
 logBox.innerHTML = '';
@@ -217,8 +236,11 @@ if (d.win) w++; else l++;
 profit += diff;
 var row = document.createElement('div');
 row.className = 'log-item';
-row.innerHTML = '' + d.pair + ' (' + d.tf + ' • ' + d.time + ')' +
-'' + (d.win ? '+$' : '-$') + Math.abs(diff).toFixed(2) + '';
+row.innerHTML =
+'' + d.pair + ' (' + d.tf + ' • ' + d.time + ')' +
+'' +
+(d.win ? '+$' : '-$') + Math.abs(diff).toFixed(2) +
+'';
 logBox.appendChild(row);
 });
 if (!deals.length) {
@@ -230,7 +252,7 @@ document.getElementById('valCount').textContent = deals.length;
 document.getElementById('valVol').textContent = '$' + vol.toFixed(2);
 document.getElementById('valRate').textContent = deals.length ? Math.round((w / deals.length) * 100) + '%' : '0%';
 var pEl = document.getElementById('valProfit');
-pEl.textContent = (profit > 0 ? '+' : '') + '$' + profit.toFixed(2);
+pEl.textContent = (profit > 0 ? '+$' : (profit < 0 ? '-$' : '$')) + Math.abs(profit).toFixed(2);
 pEl.className = profit > 0 ? 'green' : (profit < 0 ? 'red' : '');
 }
 document.querySelectorAll('.bar-btn').forEach(function(btn) {
@@ -248,51 +270,10 @@ btn.classList.add('active');
 activeTf = btn.getAttribute('data-tf');
 };
 });
-document.getElementById('scanTrigger').onclick = function() {
-var btn = this;
-btn.textContent = '⏳ СКАНИРОВАНИЕ...';
-btn.disabled = true;
-fetch('/api/scan', {
-method: 'POST',
-headers: {'Content-Type': 'application/json'},
-body: JSON.stringify({timeframe: activeTf})
-}).then(function(r) { return r.json(); }).then(function(res) {
-if (res.results) {
-var topPair = null, topVal = -1;
-res.results.forEach(function(it) {
-cache[it.pair] = it;
-if (it.direction !== 'WAIT' && it.confidence > topVal) {
-topVal = it.confidence;
-topPair = it.pair;
-}
-});
-if (topPair) {
-activeAsset = topPair;
-document.getElementById('curPair').textContent = topPair;
-}
-drawCards();
-}
-btn.textContent = '🔍 СКАНИРОВАТЬ ТОП-8 ПАР (%)';
-btn.disabled = false;
-}).catch(function() {
-btn.textContent = '🔍 СКАНИРОВАТЬ ТОП-8 ПАР (%)';
-btn.disabled = false;
-});
-};
-document.getElementById('sigTrigger').onclick = function() {
-var btn = this;
-btn.textContent = '⏳ АНАЛИЗ...';
-btn.disabled = true;
-fetch('/api/signal', {
-method: 'POST',
-headers: {'Content-Type': 'application/json'},
-body: JSON.stringify({pair: activeAsset, timeframe: activeTf})
-}).then(function(r) { return r.json(); }).then(function(d) {
-cache[activeAsset] = d;
-drawCards();
+function showSignalBox(pair, tf, d) {
 var box = document.getElementById('sigBox');
 box.style.display = 'block';
-document.getElementById('sigHead').textContent = activeAsset + ' • ' + activeTf;
+document.getElementById('sigHead').textContent = pair + ' • ' + tf;
 var ar = document.getElementById('sigArrow');
 var dr = document.getElementById('sigDir');
 if (d.direction === 'WAIT') {
@@ -306,9 +287,74 @@ ar.textContent = '⬇'; ar.className = 'arrow red';
 dr.textContent = 'ВНИЗ • ' + d.confidence + '%'; dr.className = 'red';
 }
 document.getElementById('sigDesc').textContent = d.reason || '';
-btn.textContent = 'ПОЛУЧИТЬ СИГНАЛ';
+}
+document.getElementById('scanTrigger').onclick = function() {
+var btn = this;
+btn.textContent = '⏳ СКАНИРОВАНИЕ...';
+btn.disabled = true;
+fetch('/api/scan', {
+method: 'POST',
+headers: {'Content-Type': 'application/json'},
+body: JSON.stringify({timeframe: activeTf})
+})
+.then(function(r) {
+if (!r.ok) throw new Error('HTTP ' + r.status);
+return r.json();
+})
+.then(function(res) {
+if (res.results) {
+var topPair = null, topVal = -1;
+res.results.forEach(function(it) {
+cache[it.pair] = it;
+if (it.direction !== 'WAIT' && it.confidence > topVal) {
+topVal = it.confidence;
+topPair = it.pair;
+}
+});
+if (topPair) {
+activeAsset = topPair;
+document.getElementById('curPair').textContent = topPair;
+showSignalBox(topPair, activeTf, cache[topPair]);
+}
+drawCards();
+}
+})
+.catch(function(err) {
+showSignalBox(activeAsset, activeTf, {
+direction: 'WAIT',
+reason: 'Ошибка соединения с сервером: ' + err.message
+});
+})
+.finally(function() {
+btn.textContent = '🔍 СКАНИРОВАТЬ ТОП-8 ПАР (%)';
 btn.disabled = false;
-}).catch(function() {
+});
+};
+document.getElementById('sigTrigger').onclick = function() {
+var btn = this;
+btn.textContent = '⏳ АНАЛИЗ...';
+btn.disabled = true;
+fetch('/api/signal', {
+method: 'POST',
+headers: {'Content-Type': 'application/json'},
+body: JSON.stringify({pair: activeAsset, timeframe: activeTf})
+})
+.then(function(r) {
+if (!r.ok) throw new Error('HTTP ' + r.status);
+return r.json();
+})
+.then(function(d) {
+cache[activeAsset] = d;
+drawCards();
+showSignalBox(activeAsset, activeTf, d);
+})
+.catch(function(err) {
+showSignalBox(activeAsset, activeTf, {
+direction: 'WAIT',
+reason: 'Ошибка запроса сигнала: ' + err.message
+});
+})
+.finally(function() {
 btn.textContent = 'ПОЛУЧИТЬ СИГНАЛ';
 btn.disabled = false;
 });
@@ -317,6 +363,7 @@ function addDeal(isWin) {
 var dt = new Date();
 var tm = String(dt.getHours()).padStart(2,'0') + ':' + String(dt.getMinutes()).padStart(2,'0');
 deals.unshift({pair: activeAsset, tf: activeTf, time: tm, win: isWin});
+saveDeals();
 recalcStats();
 var m = document.getElementById('msg');
 m.textContent = isWin ? '✅ Записан ПЛЮС' : '❌ Записан МИНУС';
@@ -328,14 +375,19 @@ document.getElementById('btnPlus').onclick = function() { addDeal(true); };
 document.getElementById('btnMinus').onclick = function() { addDeal(false); };
 document.getElementById('inpStake').oninput = recalcStats;
 document.getElementById('inpRate').oninput = recalcStats;
-document.getElementById('btnClear').onclick = function() { deals = []; recalcStats(); };
+document.getElementById('btnClear').onclick = function() {
+deals = [];
+saveDeals();
+recalcStats();
+};
 drawCards();
 recalcStats();
+window.addEventListener('DOMContentLoaded', function() {
 if (window.Telegram && window.Telegram.WebApp) {
-try { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } catch(e) {}
+try {
+Telegram.WebApp.ready();
+Telegram.WebApp.expand();
+} catch(e) {}
 }
+});
 })();
-</script>
-</body>
-</html>
-
