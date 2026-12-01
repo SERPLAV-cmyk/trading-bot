@@ -17,11 +17,12 @@ h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px;max-height:310px;overflow-y:auto;padding-right:4px}
 .card{background:#161b26;border:2px solid #2a303c;border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70px}
 .card.active{border-color:#f5b014;background:rgba(245,176,20,.15)}
-.card-title{font-size:15px;font-weight:900;margin-bottom:4px;color:#fff}
-.card-note{font-size:11px;color:#8b949e}
-.card-badge{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.35)}
+.card b{font-size:15px;font-weight:900;margin-bottom:4px;color:#fff;pointer-events:none}
+.card span{font-size:11px;color:#8b949e;pointer-events:none}
+.card span.green{color:#00e676;font-weight:800}
+.card span.red{color:#ff3d57;font-weight:800}
+.card span.amber{color:#f5b014;font-weight:800}
 .btn-scan{width:100%;padding:12px;border-radius:12px;border:1px solid #f5b014;background:rgba(245,176,20,.12);color:#f5b014;font-size:13px;font-weight:800;margin-bottom:12px}
-.btn-scan:disabled,.btn-main:disabled{opacity:.6}
 .tf-row{display:flex;gap:8px;margin-bottom:12px}
 .tf-item{flex:1;padding:10px;border-radius:10px;border:1px solid #2a303c;background:#0b0e14;color:#8b949e;font-weight:700;font-size:13px}
 .tf-item.active{border-color:#f5b014;color:#f5b014;background:rgba(245,176,20,.15)}
@@ -72,20 +73,43 @@ h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:
       <li><b>Концепция Smart Money (SMC):</b> отслеживает разрывы FVG, снятие ликвидности и слом структуры BOS.</li>
     </ul>
   </div>
-  <div class="panel">
-    <div class="sec-h">Правила использования</div>
-    <ul class="sec-ul">
-      <li>Лучшие интервалы для работы: <b>5 мин</b> и <b>15 мин</b>.</li>
-      <li>Открывайте сделки в будни (Пн–Пт) во время активных торговых сессий.</li>
-      <li>Делайте паузу за 15 минут до и после выхода важных экономических новостей.</li>
-    </ul>
-  </div>
 </div>
 
 <div id="tab-trade" class="tab-view open">
   <h1>📊 ТОРГОВЫЕ СИГНАЛЫ (29)</h1>
-  <button type="button" class="btn-scan" id="scanTrigger">🔍 СКАНИРОВАТЬ ТОП-8 ПАР (%)</button>
-  <div class="cards" id="pairCards"></div>
+  <button type="button" class="btn-scan" onclick="runScan(this)">🔍 СКАНИРОВАТЬ ТОП-8 ПАР (%)</button>
+
+  <div class="cards" id="pairCards">
+    <button type="button" class="card active" data-pair="EUR/USD" onclick="pickPair(this)"><b>EUR/USD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="GBP/USD" onclick="pickPair(this)"><b>GBP/USD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="USD/JPY" onclick="pickPair(this)"><b>USD/JPY</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="AUD/USD" onclick="pickPair(this)"><b>AUD/USD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="USD/CAD" onclick="pickPair(this)"><b>USD/CAD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="USD/CHF" onclick="pickPair(this)"><b>USD/CHF</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="NZD/USD" onclick="pickPair(this)"><b>NZD/USD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="EUR/JPY" onclick="pickPair(this)"><b>EUR/JPY</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="EUR/GBP" onclick="pickPair(this)"><b>EUR/GBP</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="EUR/AUD" onclick="pickPair(this)"><b>EUR/AUD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="EUR/CAD" onclick="pickPair(this)"><b>EUR/CAD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="EUR/CHF" onclick="pickPair(this)"><b>EUR/CHF</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="EUR/NZD" onclick="pickPair(this)"><b>EUR/NZD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="GBP/JPY" onclick="pickPair(this)"><b>GBP/JPY</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="GBP/AUD" onclick="pickPair(this)"><b>GBP/AUD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="GBP/CAD" onclick="pickPair(this)"><b>GBP/CAD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="GBP/CHF" onclick="pickPair(this)"><b>GBP/CHF</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="GBP/NZD" onclick="pickPair(this)"><b>GBP/NZD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="AUD/JPY" onclick="pickPair(this)"><b>AUD/JPY</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="AUD/CAD" onclick="pickPair(this)"><b>AUD/CAD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="AUD/CHF" onclick="pickPair(this)"><b>AUD/CHF</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="AUD/NZD" onclick="pickPair(this)"><b>AUD/NZD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="NZD/JPY" onclick="pickPair(this)"><b>NZD/JPY</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="NZD/CAD" onclick="pickPair(this)"><b>NZD/CAD</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="NZD/CHF" onclick="pickPair(this)"><b>NZD/CHF</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="CAD/JPY" onclick="pickPair(this)"><b>CAD/JPY</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="CAD/CHF" onclick="pickPair(this)"><b>CAD/CHF</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="CHF/JPY" onclick="pickPair(this)"><b>CHF/JPY</b><span>Выбрать пару</span></button>
+    <button type="button" class="card" data-pair="XAU/USD" onclick="pickPair(this)"><b>XAU/USD</b><span>Выбрать пару</span></button>
+  </div>
 
   <div class="panel">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:14px">
@@ -93,169 +117,90 @@ h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:
       <strong id="curPair" style="color:#f5b014;font-size:16px">EUR/USD</strong>
     </div>
     <div class="tf-row" id="tfGroup">
-      <button type="button" class="tf-item" data-tf="1 мин">1 мин</button>
-      <button type="button" class="tf-item active" data-tf="5 мин">5 мин</button>
-      <button type="button" class="tf-item" data-tf="15 мин">15 мин</button>
-    </div>
-    <button type="button" class="btn-main" id="sigTrigger">ПОЛУЧИТЬ СИГНАЛ</button>
+      <button type="button" class="tf-item" onclick="pickTf(this,'1 мин')">1 мин</button>
+5 мин
+15 мин
 
-    <div class="signal-out" id="sigBox">
-      <div id="sigHead" style="font-size:12px;color:#8b949e"></div>
-      <div class="arrow" id="sigArrow">⬆</div>
-      <div id="sigDir" style="font-size:18px;font-weight:900"></div>
-      <div id="sigDesc" style="font-size:12px;color:#c9d1d9;margin-top:6px"></div>
-    </div>
+ПОЛУЧИТЬ СИГНАЛ
+⬆
 
-    <div style="margin-top:14px;border-top:1px solid #232936;padding-top:10px">
-      <div style="font-size:12px;color:#8b949e;text-align:center">Записать исход сделки в статистику:</div>
-      <div class="trade-actions">
-        <button type="button" class="act-plus" id="btnPlus">➕ ПЛЮС</button>
-        <button type="button" class="act-minus" id="btnMinus">➖ МИНУС</button>
-      </div>
-      <div id="msg"></div>
-    </div>
-  </div>
-</div>
 
-<div id="tab-stats" class="tab-view">
-  <h1>💰 КАЛЬКУЛЯТОР ПРИБЫЛИ</h1>
-  <div class="panel">
-    <div class="field">
-      <span>💵 Сумма сделки ($):</span>
-      <input id="inpStake" type="number" value="10" min="1" step="1">
-    </div>
-    <div class="field" style="margin-bottom:0">
-      <span>📈 Выплата брокера (%):</span>
-      <input id="inpRate" type="number" value="85" min="1" max="100" step="1">
-    </div>
-  </div>
+Записать исход сделки в статистику:
 
-  <div class="panel">
-    <div class="balance-card">
-      <small>ЧИСТАЯ ПРИБЫЛЬ ЗА СЕССИЮ</small>
-      <b id="valProfit">$0.00</b>
-    </div>
-    <div class="kpi-grid">
-      <div class="kpi"><b class="green" id="valWin">0</b><small>Плюсов (+)</small></div>
-      <div class="kpi"><b class="red" id="valLoss">0</b><small>Минусов (-)</small></div>
-      <div class="kpi"><b style="color:#f5b014" id="valRate">0%</b><small>Винрейт</small></div>
-    </div>
-    <div class="kpi-grid" style="grid-template-columns:1fr 1fr;margin-bottom:0">
-      <div class="kpi"><b id="valCount" style="font-size:15px">0</b><small>Всего сделок</small></div>
-      <div class="kpi"><b id="valVol" style="font-size:15px">$0.00</b><small>Оборот</small></div>
-    </div>
-  </div>
+➕ ПЛЮС
+➖ МИНУС
 
-  <div class="panel">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <strong style="font-size:13px;color:#f5b014">📋 История сделок</strong>
-      <button type="button" id="btnClear" style="background:#232936;border:none;color:#c9d1d9;padding:5px 10px;border-radius:6px;font-size:11px">Сбросить</button>
-    </div>
-    <div id="tradeLog"></div>
-  </div>
-</div>
 
-<div class="bottom-bar" id="navBar">
-  <button type="button" class="bar-btn" data-target="tab-about"><span>ℹ️</span>Информация</button>
-  <button type="button" class="bar-btn active" data-target="tab-trade"><span>📊</span>Сигналы</button>
-  <button type="button" class="bar-btn" data-target="tab-stats"><span>💰</span>Прибыль</button>
-</div>
 
-<script>
-var ASSETS = [
-  'EUR/USD','GBP/USD','USD/JPY','AUD/USD',
-  'USD/CAD','USD/CHF','NZD/USD','EUR/JPY',
-  'EUR/GBP','EUR/AUD','EUR/CAD','EUR/CHF',
-  'EUR/NZD','GBP/JPY','GBP/AUD','GBP/CAD',
-  'GBP/CHF','GBP/NZD','AUD/JPY','AUD/CAD',
-  'AUD/CHF','AUD/NZD','NZD/JPY','NZD/CAD',
-  'NZD/CHF','CAD/JPY','CAD/CHF','CHF/JPY',
-  'XAU/USD'
-];
+
+💰 КАЛЬКУЛЯТОР ПРИБЫЛИ
+
+
+💵 Сумма сделки ($):
+
+
+
+📈 Выплата брокера (%):
+
+
+ЧИСТАЯ ПРИБЫЛЬ ЗА СЕССИЮ
+$0.00
+
+
+0Плюсов (+)
+0Минусов (-)
+0%Винрейт
+
+
+0Всего сделок
+$0.00Оборот
+
+📋 История сделок
+Сбросить
+
+Пока нет записанных сделок
+
+ℹ️Информация
+📊Сигналы
+💰Прибыль
 var activeAsset = 'EUR/USD';
 var activeTf = '5 мин';
-var cache = {};
 var deals = [];
-
-function drawCards() {
-  var box = document.getElementById('pairCards');
-  if (!box) return;
-  box.innerHTML = '';
-  for (var i = 0; i < ASSETS.length; i++) {
-    (function(sym) {
-var b = document.createElement('button');
-b.type = 'button';
-b.className = 'card' + (sym === activeAsset ? ' active' : '');
-var info = cache[sym];
-var subHtml = 'Выбрать пару';
-if (info) {
-if (info.direction === 'UP') {
-subHtml = '⬆ ' + info.confidence + '%';
-} else if (info.direction === 'DOWN') {
-subHtml = '⬇ ' + info.confidence + '%';
-} else {
-subHtml = '⏸ Флэт';
-}
-}
-b.innerHTML = '' + sym + '' + subHtml;
-b.onclick = function() {
-activeAsset = sym;
-document.getElementById('curPair').textContent = sym;
-drawCards();
-};
-box.appendChild(b);
-})(ASSETS[i]);
-}
-}
-function recalcStats() {
-var stake = parseFloat(document.getElementById('inpStake').value) || 10;
-var rate = parseFloat(document.getElementById('inpRate').value) || 85;
-var w = 0, l = 0, profit = 0, vol = 0;
-var logBox = document.getElementById('tradeLog');
-logBox.innerHTML = '';
-for (var i = 0; i < deals.length; i++) {
-var d = deals[i];
-vol += stake;
-var diff = d.win ? (stake * rate / 100) : -stake;
-if (d.win) w++; else l++;
-profit += diff;
-var row = document.createElement('div');
-row.className = 'log-item';
-row.innerHTML =
-'' + d.pair + ' (' + d.tf + ' • ' + d.time + ')' +
-'' +
-(d.win ? '+$' : '-$') + Math.abs(diff).toFixed(2) + '';
-logBox.appendChild(row);
-}
-if (!deals.length) {
-logBox.innerHTML = 'Пока нет записанных сделок';
-}
-document.getElementById('valWin').textContent = w;
-document.getElementById('valLoss').textContent = l;
-document.getElementById('valCount').textContent = deals.length;
-document.getElementById('valVol').textContent = '$' + vol.toFixed(2);
-document.getElementById('valRate').textContent = deals.length ? Math.round((w / deals.length) * 100) + '%' : '0%';
-var pEl = document.getElementById('valProfit');
-pEl.textContent = (profit > 0 ? '+$' : (profit < 0 ? '-$' : '$')) + Math.abs(profit).toFixed(2);
-pEl.className = profit > 0 ? 'green' : (profit < 0 ? 'red' : '');
-}
-var navBtns = document.querySelectorAll('.bar-btn');
-for (var n = 0; n < navBtns.length; n++) {
-navBtns[n].onclick = function() {
+function openTab(btn, id) {
 var views = document.querySelectorAll('.tab-view');
-for (var v = 0; v < views.length; v++) views[v].classList.remove('open');
-for (var b = 0; b < navBtns.length; b++) navBtns[b].classList.remove('active');
-document.getElementById(this.getAttribute('data-target')).classList.add('open');
-this.classList.add('active');
-};
+for (var i = 0; i < views.length; i++) views[i].classList.remove('open');
+var btns = document.querySelectorAll('.bar-btn');
+for (var j = 0; j < btns.length; j++) btns[j].classList.remove('active');
+document.getElementById(id).classList.add('open');
+btn.classList.add('active');
 }
-var tfBtns = document.querySelectorAll('.tf-item');
-for (var t = 0; t < tfBtns.length; t++) {
-tfBtns[t].onclick = function() {
-for (var b = 0; b < tfBtns.length; b++) tfBtns[b].classList.remove('active');
-this.classList.add('active');
-activeTf = this.getAttribute('data-tf');
-};
+function pickPair(el) {
+var cards = document.querySelectorAll('.card');
+for (var i = 0; i < cards.length; i++) cards[i].classList.remove('active');
+el.classList.add('active');
+activeAsset = el.getAttribute('data-pair');
+document.getElementById('curPair').textContent = activeAsset;
+}
+function pickTf(el, tf) {
+var items = document.querySelectorAll('.tf-item');
+for (var i = 0; i < items.length; i++) items[i].classList.remove('active');
+el.classList.add('active');
+activeTf = tf;
+}
+function updateCardBadge(pair, d) {
+var card = document.querySelector('.card[data-pair="' + pair + '"]');
+if (!card) return;
+var sp = card.querySelector('span');
+if (d.direction === 'UP') {
+sp.textContent = '⬆ ' + d.confidence + '%';
+sp.className = 'green';
+} else if (d.direction === 'DOWN') {
+sp.textContent = '⬇ ' + d.confidence + '%';
+sp.className = 'red';
+} else {
+sp.textContent = '⏸ Флэт';
+sp.className = 'amber';
+}
 }
 function showSignal(pair, tf, d) {
 var box = document.getElementById('sigBox');
@@ -275,8 +220,7 @@ dr.textContent = 'ВНИЗ • ' + d.confidence + '%'; dr.className = 'red';
 }
 document.getElementById('sigDesc').textContent = d.reason || '';
 }
-document.getElementById('scanTrigger').onclick = function() {
-var btn = this;
+function runScan(btn) {
 btn.textContent = '⏳ СКАНИРОВАНИЕ...';
 btn.disabled = true;
 fetch('/api/scan', {
@@ -287,33 +231,32 @@ body: JSON.stringify({timeframe: activeTf})
 .then(function(r) { return r.json(); })
 .then(function(res) {
 if (res.results) {
-var topPair = null, topVal = -1;
+var topPair = null, topVal = -1, topData = null;
 for (var i = 0; i < res.results.length; i++) {
 var it = res.results[i];
-cache[it.pair] = it;
+updateCardBadge(it.pair, it);
 if (it.direction !== 'WAIT' && it.confidence > topVal) {
 topVal = it.confidence;
 topPair = it.pair;
+topData = it;
 }
 }
 if (topPair) {
-activeAsset = topPair;
-document.getElementById('curPair').textContent = topPair;
-showSignal(topPair, activeTf, cache[topPair]);
+var card = document.querySelector('.card[data-pair="' + topPair + '"]');
+if (card) pickPair(card);
+showSignal(topPair, activeTf, topData);
 }
-drawCards();
 }
 btn.textContent = '🔍 СКАНИРОВАТЬ ТОП-8 ПАР (%)';
 btn.disabled = false;
 })
 .catch(function(e) {
-showSignal(activeAsset, activeTf, {direction: 'WAIT', reason: 'Ошибка сервера: ' + e.message});
+showSignal(activeAsset, activeTf, {direction: 'WAIT', reason: 'Ошибка: ' + e.message});
 btn.textContent = '🔍 СКАНИРОВАТЬ ТОП-8 ПАР (%)';
 btn.disabled = false;
 });
-};
-document.getElementById('sigTrigger').onclick = function() {
-var btn = this;
+}
+function getSignal(btn) {
 btn.textContent = '⏳ АНАЛИЗ...';
 btn.disabled = true;
 fetch('/api/signal', {
@@ -323,22 +266,20 @@ body: JSON.stringify({pair: activeAsset, timeframe: activeTf})
 })
 .then(function(r) { return r.json(); })
 .then(function(d) {
-cache[activeAsset] = d;
-drawCards();
+updateCardBadge(activeAsset, d);
 showSignal(activeAsset, activeTf, d);
 btn.textContent = 'ПОЛУЧИТЬ СИГНАЛ';
 btn.disabled = false;
 })
 .catch(function(e) {
-showSignal(activeAsset, activeTf, {direction: 'WAIT', reason: 'Ошибка сервера: ' + e.message});
+showSignal(activeAsset, activeTf, {direction: 'WAIT', reason: 'Ошибка: ' + e.message});
 btn.textContent = 'ПОЛУЧИТЬ СИГНАЛ';
 btn.disabled = false;
 });
-};
+}
 function addDeal(isWin) {
 var dt = new Date();
-var h = dt.getHours();
-var m = dt.getMinutes();
+var h = dt.getHours(), m = dt.getMinutes();
 var tm = (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
 deals.unshift({pair: activeAsset, tf: activeTf, time: tm, win: isWin});
 recalcStats();
@@ -348,13 +289,40 @@ msg.style.color = isWin ? '#00e676' : '#ff3d57';
 msg.style.opacity = '1';
 setTimeout(function() { msg.style.opacity = '0'; }, 1800);
 }
-document.getElementById('btnPlus').onclick = function() { addDeal(true); };
-document.getElementById('btnMinus').onclick = function() { addDeal(false); };
-document.getElementById('inpStake').oninput = recalcStats;
-document.getElementById('inpRate').oninput = recalcStats;
-document.getElementById('btnClear').onclick = function() { deals = []; recalcStats(); };
-drawCards();
+function clearDeals() {
+deals = [];
 recalcStats();
+}
+function recalcStats() {
+var stake = parseFloat(document.getElementById('inpStake').value) || 10;
+var rate = parseFloat(document.getElementById('inpRate').value) || 85;
+var w = 0, l = 0, profit = 0, vol = 0;
+var logBox = document.getElementById('tradeLog');
+logBox.innerHTML = '';
+for (var i = 0; i < deals.length; i++) {
+var d = deals[i];
+vol += stake;
+var diff = d.win ? (stake * rate / 100) : -stake;
+if (d.win) w++; else l++;
+profit += diff;
+var row = document.createElement('div');
+row.className = 'log-item';
+row.innerHTML = '' + d.pair + ' (' + d.tf + ' • ' + d.time + ')' +
+'' + (d.win ? '+$' : '-$') + Math.abs(diff).toFixed(2) + '';
+logBox.appendChild(row);
+}
+if (!deals.length) {
+logBox.innerHTML = 'Пока нет записанных сделок';
+}
+document.getElementById('valWin').textContent = w;
+document.getElementById('valLoss').textContent = l;
+document.getElementById('valCount').textContent = deals.length;
+document.getElementById('valVol').textContent = '$' + vol.toFixed(2);
+document.getElementById('valRate').textContent = deals.length ? Math.round((w / deals.length) * 100) + '%' : '0%';
+var pEl = document.getElementById('valProfit');
+pEl.textContent = (profit > 0 ? '+$' : (profit < 0 ? '-$' : '$')) + Math.abs(profit).toFixed(2);
+pEl.className = profit > 0 ? 'green' : (profit < 0 ? 'red' : '');
+}
 try {
 if (window.Telegram && window.Telegram.WebApp) {
 Telegram.WebApp.ready();
