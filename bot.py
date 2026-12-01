@@ -8,7 +8,7 @@ from telebot import types
 
 # Сюди вставте ваші реальні ключі або додайте їх у налаштуваннях Render (Environment)
 TG_TOKEN = os.environ.get('TG_TOKEN', 'ВАШ_TELEGRAM_ТОКЕН')
-TD_API_KEY = os.environ.get('TD_API_KEY', 'ВАШ_TWELVEDATA_КЛЮЧ')
+TD_API_KEY = os.environ.get('TD_API_KEY', '05e301ead17648c4923030178b2269b6')
 
 bot = telebot.TeleBot(TG_TOKEN)
 app = Flask(__name__)
