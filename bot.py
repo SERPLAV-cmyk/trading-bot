@@ -15,47 +15,54 @@ CACHE = {}
 def home():
     with open('index.html', 'r', encoding='utf-8') as f:
         return f.read()
+
 def get_candles(pair, tf):
-    yf_pair = pair.replace('/', '') + '=X'
-    if pair == 'XAU/USD':
-        yf_pair = 'GC=F'
-    yf_tf = {'1 мин': '1m', '5 мин': '5m', '15 мин': '15m'}[tf]
-    yf_range = {'1 мин': '1d', '5 мин': '5d', '15 мин': '5d'}[tf]
+    td_tf = {'1 мин': '1min', '5 мин': '5min', '15 мин': '15min'}.get(tf, '5min')
+    key = f"{pair}_{td_tf}"
+    if key in CACHE and time.time() - CACHE[key]['t'] < 45:
+        return CACHE[key]['df'], None
+
     headers = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'Accept': 'application/json'
     }
-    resp = requests.get(
-    f'https://query1.finance.yahoo.com/v8/finance/chart/{yf_pair}',
-    params={'interval': yf_tf, 'range': yf_range},
-    headers=headers,
-    timeout=5
-)
 
-    data = resp.json()
-    res = data['chart']['result'][0]
-    q = res['indicators']['quote'][0]
-    df = pd.DataFrame({
-        'open': q['open'],
-        'high': q['high'],
-        'low': q['low'],
-        'close': q['close']
-    }).dropna()
-    return df
-
-
+    # 1. Основне API: Twelve Data
     try:
-        yf_pair = pair.replace('/', '') + '=X'
-        yf_tf = {'1 мин': '1m', '5 мин': '5m', '15 мин': '15m'}.get(tf, '5m')
+        td_url = 'https://' + '://twelvedata.com'
         resp = requests.get(
-    f'https://query1.finance.yahoo.com/v8/finance/chart/{yf_pair}',
-    params={'interval': yf_tf, 'range': yf_range},
-    headers=headers,
-    timeout=5
-)
+            td_url,
+            params={'symbol': pair, 'interval': td_tf, 'outputsize': 120, 'apikey': TD_API_KEY},
+            headers=headers,
+            timeout=8
+        )
+        if resp.text and resp.text.strip().startswith('{'):
+            r = resp.json()
+            if 'values' in r:
+                df = pd.DataFrame(r['values']).iloc[::-1].reset_index(drop=True)
+                for col in ['open', 'high', 'low', 'close']:
+                    df[col] = df[col].astype(float)
+                CACHE[key] = {'df': df, 't': time.time()}
+                return df, None
+    except Exception:
+        pass
 
+    # 2. Резервне API: Yahoo Finance
+    try:
+        yf_pair = 'GC=F' if pair == 'XAU/USD' else pair.replace('/', '') + '=X'
+        yf_tf = {'1 мин': '1m', '5 мин': '5m', '15 мин': '15m'}.get(tf, '5m')
+        yf_url = 'https://' + f'://yahoo.com{yf_pair}'
+        resp = requests.get(
+            yf_url,
+            params={'interval': yf_tf, 'range': '1d'},
+            headers=headers,
+            timeout=8
+        )
         data = resp.json()
-        res = data['chart']['result'][0]
-        q = res['indicators']['quote'][0]
+        results = data.get('chart', {}).get('result') or []
+        if not results:
+            return None, "Немає даних від Yahoo API"
+        q = results[0]['indicators']['quote'][0]
         df = pd.DataFrame({
             'open': q['open'],
             'high': q['high'],
@@ -68,10 +75,6 @@ def get_candles(pair, tf):
         return None, "Мало даних від резервного API"
     except Exception as e:
         return None, f"Помилка API: {str(e)[:50]}"
-
-
-    except Exception as e:
-        return None, str(e)
 
 def evaluate_pair(pair, tf):
     df, err = get_candles(pair, tf)
@@ -134,12 +137,22 @@ def evaluate_pair(pair, tf):
 
 @app.route('/api/signal', methods=['POST'])
 def api_signal():
-    d = request.get_json(silent=True) or {}
-    return jsonify(evaluate_pair(d.get('pair', 'EUR/USD'), d.get('timeframe', '5 мин')))
+    try:
+        d = request.get_json(silent=True) or {}
+        return jsonify(evaluate_pair(d.get('pair', 'EUR/USD'), d.get('timeframe', '5 мин')))
+    except Exception as e:
+        return jsonify({'pair': 'ERROR', 'direction': 'WAIT', 'confidence': 0, 'reason': f'Помилка: {str(e)[:60]}'})
 
 @app.route('/api/scan', methods=['POST'])
 def api_scan():
-    return jsonify({'results': []})
+    try:
+        d = request.get_json(silent=True) or {}
+        tf = d.get('timeframe', '5 мин')
+        top_pairs = ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'EUR/JPY', 'XAU/USD']
+        results = [evaluate_pair(p, tf) for p in top_pairs]
+        return jsonify({'results': results})
+    except Exception as e:
+        return jsonify({'results': [], 'error': str(e)[:60]})
 
 @bot.message_handler(commands=['start'])
 def start(m):
