@@ -41,7 +41,7 @@ h1{text-align:center;font-size:18px;font-weight:900;color:#f5b014;margin-bottom:
 <div id="t-info" class="tab">
   <h1>ℹ️ ИНФОРМАЦИЯ</h1>
   <div class="panel" style="font-size:13px;line-height:1.5;color:#c9d1d9">
-    <p style="margin-bottom:8px"><b style="color:#f5b014">Алгоритм:</b> анализ 210 свечей Forex по EMA, RSI, MACD, Bollinger, ADX и Smart Money (SMC).</p>
+    <p style="margin-bottom:8px"><b style="color:#f5b014">Алгоритм:</b> анализ 120 свечей Forex по EMA, RSI, MACD, Bollinger, ADX и Smart Money (SMC).</p>
     <p>Лучшие таймфреймы: <b>5 мин</b> и <b>15 мин</b> в будни (Пн–Пт).</p>
   </div>
 </div>
@@ -145,14 +145,22 @@ function show(p,t,d){
 }
 function sig(b){
   b.textContent='⏳ АНАЛИЗ...';b.disabled=true;
-  fetch('/api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair:cur,timeframe:tf})})
-  .then(function(r){return r.json()}).then(function(d){info[cur]=d;draw();show(cur,tf,d);b.textContent='ПОЛУЧИТЬ СИГНАЛ';b.disabled=false;})
+  var url = window.location.origin + '/api/signal';
+  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair:cur,timeframe:tf})})
+  .then(function(r){return r.text()})
+  .then(function(txt){
+    var d = JSON.parse(txt);
+    info[cur]=d;draw();show(cur,tf,d);b.textContent='ПОЛУЧИТЬ СИГНАЛ';b.disabled=false;
+  })
   .catch(function(e){show(cur,tf,{direction:'WAIT',reason:'Ошибка: '+e.message});b.textContent='ПОЛУЧИТЬ СИГНАЛ';b.disabled=false;});
 }
 function scan(b){
   b.textContent='⏳ СКАНИРОВАНИЕ...';b.disabled=true;
-  fetch('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({timeframe:tf})})
-  .then(function(r){return r.json()}).then(function(res){
+  var url = window.location.origin + '/api/scan';
+  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({timeframe:tf})})
+  .then(function(r){return r.text()})
+  .then(function(txt){
+    var res = JSON.parse(txt);
     if(res.results){
       var best=null,bv=-1;
       res.results.forEach(function(it){info[it.pair]=it;if(it.direction!='WAIT'&&it.confidence>bv){bv=it.confidence;best=it.pair;}});
@@ -162,8 +170,8 @@ function scan(b){
   }).catch(function(e){show(cur,tf,{direction:'WAIT',reason:'Ошибка: '+e.message});b.textContent='🔍 СКАНИРОВАТЬ ТОП-8 ПАР (%)';b.disabled=false;});
 }
 function deal(w){
-  var dt=new Date(),tm=('0'+dt.getHours()).slice(-2)+':'+('0'+dt.getMinutes()).slice(-2);
-  deals.unshift({p:cur,t:tf,tm:tm,w:w});calc();
+var dt=new Date(),tm=('0'+dt.getHours()).slice(-2)+':'+('0'+dt.getMinutes()).slice(-2);
+deals.unshift({p:cur,t:tf,tm:tm,w:w});calc();
 var m=document.getElementById('msg');m.textContent=w?'✅ Записан ПЛЮС':'❌ Записан МИНУС';m.className=w?'green':'red';
 setTimeout(function(){m.textContent=''},1500);
 }
@@ -172,17 +180,13 @@ var st=parseFloat(document.getElementById('st').value)||10,rt=parseFloat(documen
 var w=0,l=0,pr=0,h='';
 deals.forEach(function(d){
 var df=d.w?(st * rt / 100):-st;if(d.w)w++;else l++;pr+=df;
-h += '<div class="log"><span><b>' + d.p + '</b> (' + d.t + ' • ' + d.tm + ')</span><b class="' + (d.w ? 'green' : 'red') + '">' + (d.w ? '+$' : '-$') + Math.abs(df).toFixed(2) + '</b></div>';
-
+h += '' + d.p + ' (' + d.t + ' • ' + d.tm + ')' + (d.w ? '+$' : '-$') + Math.abs(df).toFixed(2) + '';
 });
 document.getElementById('logs').innerHTML=h||'Нет сделок';
 document.getElementById('kw').textContent=w;document.getElementById('kl').textContent=l;
-document.getElementById('kr').textContent=deals.length?Math.round(w/deals.length100)+'%':'0%';
+document.getElementById('kr').textContent=deals.length?Math.round((w/deals.length)*100)+'%':'0%';
 var pe=document.getElementById('pr');pe.textContent=(pr>0?'+$':(pr<0?'-$':'$'))+Math.abs(pr).toFixed(2);
 pe.className=pr>0?'green':(pr<0?'red':'');
 }
 draw();calc();
 if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}
-  </script>
-</body>
-</html>
