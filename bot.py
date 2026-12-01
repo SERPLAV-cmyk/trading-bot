@@ -300,97 +300,117 @@ def analyze_market(symbol, tf_code):
             bear_score += 2
             reasons_down.append('Свечной паттерн: Пин-бар вниз')
 
-        # Бычье / Медвежье поглощение
-        if prev['close'] < prev['open'] and last['close'] > last['open'] and last['close'] > prev['open'] and last['open'] <= prev['close']:
-bull_score += 2
-reasons_up.append('Паттерн: Бычье поглощение')
-elif prev['close'] > prev['open'] and last['close'] < last['open'] and last['close'] < prev['open'] and last['open'] >= prev['close']:
-bear_score += 2
-reasons_down.append('Паттерн: Медвежье поглощение')
-# 10. ADX (Сила тренда)
-adx_val = last['ADX']
-total_score = bull_score + bear_score
-if total_score == 0:
-win_prob = 50
-else:
-win_prob = int((max(bull_score, bear_score) / total_score) * 100)
-win_prob = min(92, max(58, win_prob))
-tf_label = {
-'1min': '1 мин',
-'3min_custom': '3 мин',
-'5min': '5 мин',
-'10min_custom': '10 мин',
-'15min': '15 мин',
-}.get(tf_code, tf_code)
-diff = abs(bull_score - bear_score)
-if diff < 2 or adx_val < 15:
-direction = '⏸ ПАУЗА (Флэт / Нет четкого входа)'
-entry_point = 'Ожидайте выхода цены из диапазона'
-win_prob = 50
-active_reasons = ['Рынок в боковике, высокий риск ложного пробоя']
-elif bull_score > bear_score:
-direction = '⬆️ ВВЕРХ (CALL)'
-optimal_entry = min(price, round((price + last['EMA_9']) / 2, 5))
-entry_point = f'Вход от {optimal_entry} (или по рынку {price})'
-active_reasons = reasons_up if reasons_up else ['Перевес бычьих индикаторов']
-else:
-direction = '⬇️ ВНИЗ (PUT)'
-optimal_entry = max(price, round((price + last['EMA_9']) / 2, 5))
-entry_point = f'Вход от {optimal_entry} (или по рынку {price})'
-active_reasons = reasons_down if reasons_down else ['Перевес медвежьих индикаторов']
-reasons_text = '\n'.join([f'• {r}' for r in active_reasons[:5]])
-msg = (
-f'📊 PRO-АНАЛИЗ: {symbol} ({tf_label})\n'
-f'━━━━━━━━━━━━━━━━━━━━\n'
-f'1️⃣ Направление: {direction}\n'
-f'2️⃣ Вероятность плюса: {win_prob}%\n'
-f'3️⃣ Точка входа: {entry_point}\n'
-f'━━━━━━━━━━━━━━━━━━━━\n'
-f'📈 Подтверждения ({bull_score} 🟢 / {bear_score} 🔴):\n'
-f'{reasons_text}\n\n'
-f'⚠️ Индикаторы: RSI, MACD, Stoch, BB, EMA, CCI, WillR, ADX, FVG, Свечи'
-)
-return msg
-except Exception as e:
-return f'❌ Ошибка анализа: {e}'
+                # Бычье / Медвежье поглощение
+        bull_engulf = prev['close'] < prev['open'] and last['close'] > last['open']
+        if bull_engulf and last['close'] > prev['open']:
+            bull_score += 2
+            reasons_up.append('Паттерн: Бычье поглощение')
+
+        bear_engulf = prev['close'] > prev['open'] and last['close'] < last['open']
+        if bear_engulf and last['close'] < prev['open']:
+            bear_score += 2
+            reasons_down.append('Паттерн: Медвежье поглощение')
+
+        # 10. ADX (Сила тренда)
+        adx_val = last['ADX']
+        total_score = bull_score + bear_score
+        if total_score == 0:
+            win_prob = 50
+        else:
+            win_prob = int((max(bull_score, bear_score) / total_score) * 100)
+            win_prob = min(92, max(58, win_prob))
+
+        tf_label = {
+            '1min': '1 мин',
+            '3min_custom': '3 мин',
+            '5min': '5 мин',
+            '10min_custom': '10 мин',
+            '15min': '15 мин',
+        }.get(tf_code, tf_code)
+
+        diff = abs(bull_score - bear_score)
+
+        if diff < 2 or adx_val < 15:
+            direction = '⏸ ПАУЗА (Флэт / Нет четкого входа)'
+            entry_point = 'Ожидайте выхода цены из диапазона'
+            win_prob = 50
+            active_reasons = ['Рынок в боковике, высокий риск ложного пробоя']
+        elif bull_score > bear_score:
+            direction = '⬆️ ВВЕРХ (CALL)'
+            optimal_entry = min(price, round((price + last['EMA_9']) / 2, 5))
+            entry_point = f'Вход от {optimal_entry} (или по рынку {price})'
+            active_reasons = reasons_up if reasons_up else ['Перевес бычьих индикаторов']
+        else:
+            direction = '⬇️ ВНИЗ (PUT)'
+            optimal_entry = max(price, round((price + last['EMA_9']) / 2, 5))
+            entry_point = f'Вход от {optimal_entry} (или по рынку {price})'
+            active_reasons = reasons_down if reasons_down else ['Перевес медвежьих индикаторов']
+
+        reasons_text = '\n'.join([f'• {r}' for r in active_reasons[:5]])
+
+        msg = (
+            f'📊 **PRO-АНАЛИЗ: {symbol} ({tf_label})**\n'
+            f'━━━━━━━━━━━━━━━━━━━━\n'
+            f'1️⃣ **Направление:** {direction}\n'
+            f'2️⃣ **Вероятность плюса:** `{win_prob}%`\n'
+            f'3️⃣ **Точка входа:** `{entry_point}`\n'
+            f'━━━━━━━━━━━━━━━━━━━━\n'
+            f'📈 **Подтверждения ({bull_score} 🟢 / {bear_score} 🔴):**\n'
+            f'{reasons_text}\n\n'
+            f'⚠️ _Индикаторы: RSI, MACD, Stoch, BB, EMA, CCI, WillR, ADX, FVG, Свечи_'
+        )
+        return msg
+
+    except Exception as e:
+        return f'❌ Ошибка анализа: {e}'
+
+
 @bot.message_handler(commands=['start'])
 def start(message):
-markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
-markup.add(*[types.KeyboardButton(p) for p in PAIRS])
-bot.send_message(
-message.chat.id,
-'👋 Выберите валютную пару Forex для PRO-анализа:',
-reply_markup=markup,
-)
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
+    markup.add(*[types.KeyboardButton(p) for p in PAIRS])
+    bot.send_message(
+        message.chat.id,
+        '👋 Выберите валютную пару Forex для PRO-анализа:',
+        reply_markup=markup,
+    )
+
+
 @bot.message_handler(func=lambda m: m.text in PAIRS)
 def choose_tf(message):
-user_pair[message.chat.id] = message.text
-markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
-markup.add(
-types.KeyboardButton('1 мин'),
-types.KeyboardButton('3 мин'),
-types.KeyboardButton('5 мин'),
-types.KeyboardButton('10 мин'),
-types.KeyboardButton('15 мин'),
-types.KeyboardButton('⬅️ Все пары'),
-)
-bot.send_message(
-message.chat.id,
-f'✅ Выбрана пара {message.text}.\nВыберите время экспирации:',
-parse_mode='Markdown',
-reply_markup=markup,
-)
+    user_pair[message.chat.id] = message.text
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
+    markup.add(
+        types.KeyboardButton('1 мин'),
+        types.KeyboardButton('3 мин'),
+        types.KeyboardButton('5 мин'),
+        types.KeyboardButton('10 мин'),
+        types.KeyboardButton('15 мин'),
+        types.KeyboardButton('⬅️ Все пары'),
+    )
+    bot.send_message(
+        message.chat.id,
+        f'✅ Выбрана пара **{message.text}**.\nВыберите время экспирации:',
+        parse_mode='Markdown',
+        reply_markup=markup,
+    )
+
+
 @bot.message_handler(func=lambda m: m.text == '⬅️ Все пары')
 def go_back(message):
-start(message)
+    start(message)
+
+
 @bot.message_handler(func=lambda m: m.text in TIMEFRAMES)
 def get_signal(message):
-pair = user_pair.get(message.chat.id)
-if not pair:
-return start(message)
-bot.send_message(message.chat.id, f'⏳ Сканирую {pair} ({message.text})...')
-result = analyze_market(pair, TIMEFRAMES[message.text])
-bot.send_message(message.chat.id, result, parse_mode='Markdown')
-if name == 'main':
-threading.Thread(target=run_web, daemon=True).start()
-bot.polling(none_stop=True)
+    pair = user_pair.get(message.chat.id)
+    if not pair:
+        return start(message)
+    bot.send_message(message.chat.id, f'⏳ Сканирую {pair} ({message.text})...')
+    result = analyze_market(pair, TIMEFRAMES[message.text])
+    bot.send_message(message.chat.id, result, parse_mode='Markdown')
+
+
+if __name__ == '__main__':
+    threading.Thread(target=run_web, daemon=True).start()
+    bot.polling(none_stop=True)
