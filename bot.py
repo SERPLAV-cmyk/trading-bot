@@ -140,14 +140,18 @@ def analyze_market(symbol, tf_code):
     else:
         api_interval = tf_code
         output_size = 60
-
-    url = (
-        f'https://twelvedata.com{symbol}'
-        f'&interval={api_interval}&outputsize={output_size}&apikey={TD_API_KEY}'
-    )
+    api_url = 'https://api.twelvedata.com/time_series'
+    params = {
+        'symbol': symbol,
+        'interval': api_interval,
+        'outputsize': output_size,
+        'apikey': TD_API_KEY,
+    }
 
     try:
-        response = requests.get(url, timeout=10).json()
+        response = requests.get(api_url, params=params, timeout=10).json()
+
+    
 
         if 'values' not in response:
             err_msg = response.get('message', 'Неизвестная ошибка API')
