@@ -1,4 +1,4 @@
-шоimport os, threading, time
+import os, threading, time
 from flask import Flask, jsonify, request
 import numpy as np, pandas as pd, requests, telebot
 from telebot import types
