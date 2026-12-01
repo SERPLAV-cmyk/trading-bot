@@ -1,1 +1,750 @@
+```html
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PRO Trading Signals</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #90EE90;
+            --card-color: #2E0854;
+            --text-dark: #1a1a1a;
+            --text-light: #ffffff;
+        }
 
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            transition: background-color 0.3s ease;
+            padding-bottom: 85px;
+            min-height: 100vh;
+        }
+
+        /* Верхня панель */
+        .top-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(5px);
+        }
+
+        .color-picker {
+            display: flex;
+            gap: 8px;
+        }
+
+        .color-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .lang-select {
+            padding: 5px 10px;
+            border-radius: 12px;
+            border: 1px solid #ccc;
+            background: #fff;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        /* Сторінки */
+        .page {
+            display: none;
+            padding: 12px;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Пошук */
+        .search-container {
+            margin-bottom: 14px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 20px;
+            border-radius: 25px;
+            border: none;
+            background: #ffffff;
+            font-size: 16px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+            outline: none;
+        }
+
+        /* Сітка квадратиків 3 в ряд */
+        .pairs-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .pair-card {
+            background-color: var(--card-color);
+            color: var(--text-light);
+            aspect-ratio: 1 / 1;
+            border-radius: 14px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            padding: 5px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+
+        .pair-card:active {
+            transform: scale(0.95);
+        }
+
+        /* Сторінка вибору часу */
+        .time-header {
+            text-align: center;
+            margin: 10px 0 18px;
+        }
+
+        .selected-pair-badge {
+            display: inline-block;
+            background: var(--card-color);
+            color: #fff;
+            padding: 5px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-top: 6px;
+        }
+
+        .time-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .time-btn {
+            background-color: var(--card-color);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 16px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .time-btn:active {
+            transform: scale(0.96);
+        }
+
+        .back-btn {
+            background: rgba(255,255,255,0.88);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 8px;
+        }
+
+        /* Блок результату сигналу */
+        .signal-result {
+            margin-top: 16px;
+            background: rgba(255, 255, 255, 0.96);
+            padding: 16px;
+            border-radius: 16px;
+            display: none;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.16);
+            text-align: left;
+        }
+
+        .sig-dir {
+            font-size: 20px;
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .sig-meta {
+            background: #f3f4f6;
+            padding: 8px 10px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .sig-reasons {
+            font-size: 12px;
+            color: #333;
+            line-height: 1.45;
+            padding-left: 16px;
+        }
+
+        /* Вкладка Заробіток (2 колонки) */
+        .earn-layout {
+            display: flex;
+            gap: 8px;
+            align-items: stretch;
+        }
+
+        .earn-left {
+            flex: 1.45;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .earn-box {
+            background: rgba(255, 255, 255, 0.93);
+            border-radius: 14px;
+            padding: 12px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+        }
+
+        .profit-title {
+            font-size: 17px;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 10px;
+            color: var(--card-color);
+        }
+
+        .stats-table {
+            display: grid;
+            grid-template-columns: 1fr 1.3fr 1fr;
+            background: #f4f4f8;
+            border-radius: 10px;
+            padding: 8px 4px;
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+
+        .stat-col {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .stat-col:nth-child(2) {
+            border-left: 1px solid #ddd;
+            border-right: 1px solid #ddd;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 3px;
+        }
+
+        .stat-val {
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .val-plus { color: #16a34a; }
+        .val-minus { color: #dc2626; }
+        .val-wr { color: #2E0854; }
+
+        .reset-day-btn {
+            display: block;
+            margin: 8px auto 0;
+            background: #e5e7eb;
+            color: #374151;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .total-earn-header {
+            font-size: 13px;
+            font-weight: bold;
+            color: #444;
+            margin-bottom: 4px;
+        }
+
+        .total-balance {
+            font-size: 20px;
+            font-weight: 900;
+            margin-bottom: 10px;
+        }
+
+        .calc-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .calc-field {
+            flex: 1;
+        }
+
+        .calc-field label {
+            display: block;
+            font-size: 10px;
+            color: #555;
+            margin-bottom: 2px;
+            font-weight: bold;
+        }
+
+        .calc-field input {
+            width: 100%;
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .trade-action-btns {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-win, .btn-loss {
+            flex: 1;
+            border: none;
+            padding: 8px 4px;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .btn-win { background: #16a34a; }
+        .btn-loss { background: #dc2626; }
+
+        /* Права колонка історії угод */
+        .earn-right {
+            flex: 1;
+            background: rgba(25, 20, 35, 0.93);
+            color: #fff;
+            border-radius: 14px;
+            padding: 8px 6px;
+            max-height: 74vh;
+            overflow-y: auto;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+        }
+
+        .history-title {
+            font-size: 11px;
+            text-align: center;
+            color: #bbb;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        .trade-item {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 6px;
+            margin-bottom: 6px;
+            font-size: 10px;
+            border-left: 3px solid #888;
+        }
+
+        .trade-item.win { border-left-color: #22c55e; }
+        .trade-item.loss { border-left-color: #ef4444; }
+
+        .trade-top {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            font-size: 11px;
+            margin-bottom: 2px;
+        }
+
+        .trade-times {
+            color: #ccc;
+            font-size: 9px;
+            line-height: 1.3;
+        }
+
+        /* Вкладка Інформація */
+        .info-card {
+            background: rgba(255, 255, 255, 0.94);
+            border-radius: 18px;
+          padding: 16px;
+box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+line-height: 1.45;
+}
+.info-avatar {
+font-size: 42px;
+text-align: center;
+margin-bottom: 6px;
+}
+.info-card h2 {
+text-align: center;
+color: var(--card-color);
+margin-bottom: 12px;
+font-size: 19px;
+}
+.info-block {
+background: #f4f4f8;
+padding: 10px 12px;
+border-radius: 12px;
+margin-bottom: 8px;
+font-size: 13px;
+}
+/* Нижня навігація */
+.bottom-nav {
+position: fixed;
+bottom: 0;
+left: 0;
+width: 100%;
+height: 70px;
+background: #ffffff;
+display: flex;
+align-items: center;
+box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+z-index: 100;
+}
+.nav-item {
+flex: 1;
+height: 100%;
+border: none;
+background: transparent;
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+font-size: 12px;
+color: #666;
+cursor: pointer;
+}
+.nav-item.center-tab {
+flex: 1.5;
+background: #f4f4f8;
+border-left: 1px solid #eee;
+border-right: 1px solid #eee;
+font-size: 14px;
+font-weight: bold;
+}
+.nav-item.active {
+color: #2E0854;
+font-weight: bold;
+background: rgba(46, 8, 84, 0.08);
+}
+.nav-icon {
+font-size: 20px;
+margin-bottom: 3px;
+}
+
+
+🇺🇦 UA
+🇷🇺 RU
+🇬🇧 EN
+
+🤖📊🔱
+PRO-Алгоритм аналізу ринку
+🧠 13+ індикаторів одночасно: Сканер перевіряє RSI (з дивергенціями), MACD, Stochastic, EMA (9/21/50/100), Bollinger + Keltner Squeeze, Ішимоку, Parabolic SAR, CCI, Williams %R та ADX.
+🔱 Геометрія та «Виделки»: Алгоритм будує Вила Ендрюса (Andrews' Pitchfork), шукає відбій у Золотій виделці Фібоначчі (0.5–0.618), знаходить зони імбалансу FVG та свічкові патерни (Пін-бари).
+🛡 Контроль балансу та ризику: Професійний трейдер ніколи не ризикує всім депозитом — оптимальна ставка 1–3%. Використовуйте вкладку «Заробіток» для контролю вінрейту.
+
+
+← Назад
+Виберіть час
+EUR/USD
+3 хв
+5 хв
+10 хв
+15 хв
+Прибуток 💵
++
+0
+
+
+Вінрейт
+0%
+
+
+-
+0
+
+🔄 Скинути день
+Загальний заробіток:
+$0.00
+Ставка ($)
+Виплата (%)
+✅ +
+❌ -
+
+
+Історія угод
+
+
+
+ℹ️
+Інформація
+💵
+Сигнали
+💰
+Заробіток
+
+const tg = window.Telegram.WebApp;
+tg.expand();
+const currencyPairs = [
+'EUR/USD', 'GBP/USD', 'USD/JPY', 'USD/CHF', 'AUD/USD', 'USD/CAD', 'NZD/USD',
+'EUR/GBP', 'EUR/JPY', 'EUR/CHF', 'EUR/AUD', 'EUR/CAD', 'EUR/NZD', 'GBP/JPY',
+'GBP/CHF', 'GBP/AUD', 'GBP/CAD', 'GBP/NZD', 'AUD/JPY', 'AUD/CHF', 'AUD/CAD',
+'AUD/NZD', 'CAD/JPY', 'CAD/CHF', 'CHF/JPY', 'NZD/JPY', 'NZD/CHF', 'NZD/CAD'
+];
+let currentPair = 'EUR/USD';
+let currentDuration = 5;
+let currentLang = 'uk';
+let stats = JSON.parse(localStorage.getItem('traderStats')) || {
+wins: 0,
+losses: 0,
+totalProfit: 0,
+history: []
+};
+const translations = {
+uk: {
+tabInfo: 'Інформація',
+tabSignals: 'Сигнали',
+tabEarn: 'Заробіток',
+searchPlaceholder: 'Пошук пари (напр. EUR)...',
+chooseTime: 'Виберіть час',
+min: 'хв',
+backBtn: '← Назад',
+analyzing: 'Сканування 13 індикаторів та вилок... 🔱',
+buy: '⬆️ ВГОРУ (CALL)',
+sell: '⬇️ ВНИЗ (PUT)',
+pause: '⏸ ПАУЗА (Флэт)',
+probLabel: 'Ймовірність:',
+entryLabel: 'Точка входу:',
+profitTitle: 'Прибуток 💵',
+winrateLabel: 'Вінрейт',
+resetDay: '🔄 Скинути день',
+totalEarnLabel: 'Загальний заробіток:',
+stakeLabel: 'Ставка ($)',
+payoutLabel: 'Виплата (%)',
+historyTitle: 'Історія угод',
+botTitle: 'PRO-Алгоритм аналізу ринку',
+botFact1: '🧠 13+ індикаторів одночасно: Сканер перевіряє RSI (з дивергенціями), MACD, Stochastic, EMA (9/21/50/100), Bollinger + Keltner Squeeze, Ішимоку, Parabolic SAR, CCI, Williams %R та ADX.',
+botFact2: '🔱 Геометрія та «Виделки»: Алгоритм будує Вила Ендрюса (Andrews' Pitchfork), шукає відбій у Золотій виделці Фібоначчі (0.5–0.618), знаходить зони імбалансу FVG та свічкові патерни (Пін-бари).',
+botFact3: '🛡 Контроль балансу та ризику: Професійний трейдер ніколи не ризикує всім депозитом — оптимальна ставка 1–3%. Використовуйте вкладку «Заробіток» для контролю вінрейту.'
+},
+ru: {
+tabInfo: 'Информация',
+tabSignals: 'Сигналы',
+tabEarn: 'Заработок',
+searchPlaceholder: 'Поиск пары (напр. EUR)...',
+chooseTime: 'Выберите время',
+min: 'мин',
+backBtn: '← Назад',
+analyzing: 'Сканирование 13 индикаторов и вилок... 🔱',
+buy: '⬆️ ВВЕРХ (CALL)',
+sell: '⬇️ ВНИЗ (PUT)',
+pause: '⏸ ПАУЗА (Флэт)',
+probLabel: 'Вероятность:',
+entryLabel: 'Точка входа:',
+profitTitle: 'Прибыль 💵',
+winrateLabel: 'Винрейт',
+resetDay: '🔄 Сбросить день',
+totalEarnLabel: 'Общий заработок:',
+stakeLabel: 'Ставка ($)',
+payoutLabel: 'Выплата (%)',
+historyTitle: 'История сделок',
+botTitle: 'PRO-Алгоритм анализа рынка',
+botFact1: '🧠 13+ индикаторов одновременно: Сканер проверяет RSI (с дивергенциями), MACD, Stochastic, EMA (9/21/50/100), Bollinger + Keltner Squeeze, Ишимоку, Parabolic SAR, CCI, Williams %R и ADX.',
+botFact2: '🔱 Геометрия и «Вилки»: Алгоритм строит Вилы Эндрюса (Andrews' Pitchfork), ищет отбой в Золотой вилке Фибоначчи (0.5–0.618), находит зоны имбаланса FVG и свечные паттерны (Пин-бары).',
+botFact3: '🛡 Контроль баланса и риска: Профессиональный трейдер не рискует всем депозитом — оптимальная ставка 1–3%. Используйте вкладку «Заработок» для контроля винрейта.'
+},
+en: {
+tabInfo: 'Info',
+tabSignals: 'Signals',
+tabEarn: 'Earnings',
+searchPlaceholder: 'Search pair (e.g. EUR)...',
+chooseTime: 'Choose time',
+min: 'min',
+backBtn: '← Back',
+analyzing: 'Scanning 13 indicators & pitchforks... 🔱',
+buy: '⬆️ UP (CALL)',
+sell: '⬇️ DOWN (PUT)',
+pause: '⏸ PAUSE (Flat)',
+probLabel: 'Probability:',
+entryLabel: 'Entry point:',
+profitTitle: 'Profit 💵',
+winrateLabel: 'Winrate',
+resetDay: '🔄 Reset day',
+totalEarnLabel: 'Total earnings:',
+stakeLabel: 'Stake ($)',
+payoutLabel: 'Payout (%)',
+historyTitle: 'Trade History',
+botTitle: 'PRO Market Analysis Engine',
+botFact1: '🧠 13+ Live Indicators: Scans RSI (with divergences), MACD, Stochastic, EMA (9/21/50/100), Bollinger + Keltner Squeeze, Ichimoku, Parabolic SAR, CCI, Williams %R, and ADX.',
+botFact2: '🔱 Geometry & Pitchforks: Plots Andrews' Pitchfork channels, detects Fibonacci Golden Zone (0.5–0.618) reversals, FVG imbalances, and Pin-bar candlestick patterns.',
+botFact3: '🛡 Balance & Risk Control: Professional traders risk only 1–3% per trade. Track every entry in the Earnings tab to maintain your winrate.'
+}
+};
+function saveStats() {
+localStorage.setItem('traderStats', JSON.stringify(stats));
+updateEarnUI();
+}
+function updateEarnUI() {
+document.getElementById('winsCount').innerText = stats.wins;
+document.getElementById('lossesCount').innerText = stats.losses;
+const totalTrades = stats.wins + stats.losses;
+const wr = totalTrades > 0 ? Math.round((stats.wins / totalTrades) * 100) : 0;
+document.getElementById('winrateVal').innerText = ${wr}%;
+const profitEl = document.getElementById('totalProfitVal');
+const sign = stats.totalProfit >= 0 ? '+' : '-';
+profitEl.innerText = ${sign}$${Math.abs(stats.totalProfit).toFixed(2)};
+profitEl.className = 'total-balance ' + (stats.totalProfit >= 0 ? 'val-plus' : 'val-minus');
+const listEl = document.getElementById('tradesList');
+listEl.innerHTML = '';
+stats.history.forEach(item => {
+const div = document.createElement('div');
+div.className = trade-item ${item.isWin ? 'win' : 'loss'};
+div.innerHTML = <div class="trade-top"> <span>${item.pair}</span> <span style="color: ${item.isWin ? '#4ade80' : '#f87171'}">${item.amountStr}</span> </div> <div class="trade-times"> ⏱ ${item.duration}m | ${item.startTime} → ${item.endTime} </div>;
+listEl.appendChild(div);
+});
+}
+function formatTime(date) {
+return date.toTimeString().slice(0, 5);
+}
+function recordTrade(isWin) {
+const stake = parseFloat(document.getElementById('stakeInput').value) || 0;
+const payout = parseFloat(document.getElementById('payoutInput').value) || 0;
+if (stake <= 0) return;
+const now = new Date();
+const end = new Date(now.getTime() + currentDuration * 60000);
+let delta = 0;
+let amountStr = '';
+if (isWin) {
+stats.wins += 1;
+delta = stake * (payout / 100);
+amountStr = +$${delta.toFixed(2)};
+} else {
+stats.losses += 1;
+delta = -stake;
+amountStr = -$${stake.toFixed(2)};
+}
+stats.totalProfit += delta;
+stats.history.unshift({
+pair: currentPair,
+duration: currentDuration,
+startTime: formatTime(now),
+endTime: formatTime(end),
+isWin: isWin,
+amountStr: amountStr
+});
+if (stats.history.length > 30) stats.history.pop();
+saveStats();
+}
+function resetDayStats() {
+stats.wins = 0;
+stats.losses = 0;
+saveStats();
+}
+function renderPairs(filter = '') {
+const grid = document.getElementById('pairsGrid');
+grid.innerHTML = '';
+const query = filter.toUpperCase().trim();
+currencyPairs
+.filter(pair => pair.includes(query))
+.forEach(pair => {
+const card = document.createElement('div');
+card.className = 'pair-card';
+card.innerText = pair;
+card.onclick = () => openTimePage(pair);
+grid.appendChild(card);
+});
+}
+function filterPairs() {
+renderPairs(document.getElementById('searchInput').value);
+}
+function changeBg(color) {
+document.documentElement.style.setProperty('--bg-color', color);
+}
+function switchTab(tabName) {
+document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+document.getElementById(page-${tabName}).classList.add('active');
+document.getElementById(nav-${tabName}).classList.add('active');
+document.getElementById('signalResult').style.display = 'none';
+}
+function openTimePage(pair) {
+currentPair = pair;
+document.getElementById('selectedPairName').innerText = pair;
+document.getElementById('signalResult').style.display = 'none';
+document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+document.getElementById('page-time').classList.add('active');
+}
+function goBackToPairs() {
+switchTab('signals');
+}
+async function getSignal(minutes) {
+currentDuration = minutes;
+const dict = translations[currentLang];
+const resBox = document.getElementById('signalResult');
+resBox.style.display = 'block';
+resBox.innerHTML = <div style="text-align:center; font-weight:bold;">${dict.analyzing}</div>;
+try {
+const response = await fetch('/api/signal', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ pair: currentPair, minutes: minutes })
+});
+const data = await response.json();
+if (data.error) {
+resBox.innerHTML = <div style="color:#dc2626; font-weight:bold; text-align:center;">${data.error}</div>;
+return;
+}
+let dirText = dict.pause;
+let dirColor = '#d97706';
+if (data.direction === 'BUY') {
+dirText = dict.buy;
+dirColor = '#16a34a';
+} else if (data.direction === 'SELL') {
+dirText = dict.sell;
+dirColor = '#dc2626';
+}
+const reasonsHtml = (data.reasons || []).map(r => <li>${r}</li>).join('');
+resBox.innerHTML = `
+${dirText}
+
+${currentPair} • ${minutes} ${dict.min}
+🎯 ${dict.probLabel} ${data.win_prob}% (${data.bull_score} 🟢 / ${data.bear_score} 🔴)
+📍 ${dict.entryLabel} ${data.entry}
+${reasonsHtml}
+; } catch (err) { resBox.innerHTML = ❌ Помилка з'єднання із сервером`;
+}
+}
+function changeLanguage() {
+currentLang = document.getElementById('langSelect').value;
+const dict = translations[currentLang];
+document.querySelectorAll('[data-i18n]').forEach(el => {
+const key = el.getAttribute('data-i18n');
+if (dict[key]) el.innerHTML = dict[key];
+});
+document.getElementById('searchInput').placeholder = dict.searchPlaceholder;
+}
+renderPairs();
+updateEarnUI();
