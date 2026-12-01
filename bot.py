@@ -12,7 +12,8 @@ TD_API_KEY = os.environ.get('TD_API_KEY', '05e301ead17648c4923030178b2269b6')
 WEBAPP_URL = os.environ.get('WEBAPP_URL', 'https://onrender.com')
 
 bot = telebot.TeleBot(TG_TOKEN)
-app = Flask(__name__)
+app = Flask(__name__, template_folder='.')
+
 
 PAIRS = [
     'EUR/USD', 'GBP/USD', 'USD/JPY', 'USD/CHF', 'AUD/USD', 'USD/CAD', 'NZD/USD',
@@ -265,7 +266,7 @@ def analyze_market_data(symbol, minutes_str):
                 bear_score += 2
                 reasons_down.append('Вихід зі стиснення Bollinger+Keltner')
 
-        # 5. EMA (9 / 21 / 50 / 100)
+                # 5. EMA (9 / 21 / 50 / 100)
         if last['EMA_9'] > last['EMA_21'] and last['close'] > last['EMA_50']:
             bull_score += 2
             reasons_up.append('Стійкий тренд вгору (EMA 9/21/50)')
@@ -274,131 +275,149 @@ def analyze_market_data(symbol, minutes_str):
             reasons_down.append('Стійкий тренд вниз (EMA 9/21/50)')
 
         # 6. Ichimoku (Tenkan / Kijun) та Parabolic SAR
-if last['TENKAN'] > last['KIJUN'] and last['close'] > last['KIJUN']:
-bull_score += 2
-reasons_up.append('Ішимоку: золотий хрест Tenkan/Kijun')
-elif last['TENKAN'] < last['KIJUN'] and last['close'] < last['KIJUN']:
-bear_score += 2
-reasons_down.append('Ішимоку: мертвий хрест Tenkan/Kijun')
-if last['PSAR_BULL']:
-bull_score += 1
-elif last['PSAR_BEAR']:
-bear_score += 1
-# 7. CCI та Williams %R
-if last['CCI'] < -100:
-bull_score += 1
-reasons_up.append('CCI в зоні покупок')
-elif last['CCI'] > 100:
-bear_score += 1
-reasons_down.append('CCI в зоні продажів')
-if last['WILLR'] < -80:
-bull_score += 1
-elif last['WILLR'] > -20:
-bear_score += 1
-# 8. ВИЛКИ: Вила Ендрюса (Andrews' Pitchfork)
-price = last['close']
-fork_band = max(forks['upper_tine'] - forks['lower_tine'], 1e-6)
-if abs(price - forks['lower_tine']) <= fork_band * 0.15:
-bull_score += 3
-reasons_up.append('Вила Ендрюса: відбій від нижнього зубця 🔱')
-elif abs(forks['upper_tine'] - price) <= fork_band * 0.15:
-bear_score += 3
-reasons_down.append('Вила Ендрюса: відбій від верхнього зубця 🔱')
-# 9. ВИЛКИ: Золота зона Фібоначчі (0.5 - 0.618)
-fib_low = min(forks['fib_50'], forks['fib_618'])
-fib_high = max(forks['fib_50'], forks['fib_618'])
-if fib_low <= price <= fib_high:
-if forks['fibo_trend'] == 'UP':
-bull_score += 3
-reasons_up.append('Золота виделка Фібоначчі (0.5–0.618) 📐')
-else:
-bear_score += 3
-reasons_down.append('Золота виделка Фібоначчі (0.5–0.618) 📐')
-# 10. Імбаланс (FVG) та свічкові патерни
-if last['low'] > prev2['high']:
-bull_score += 2
-reasons_up.append('Бичачий імбаланс (FVG)')
-elif last['high'] < prev2['low']:
-bear_score += 2
-reasons_down.append('Ведмежий імбаланс (FVG)')
-body = abs(last['close'] - last['open'])
-lower_wick = min(last['open'], last['close']) - last['low']
-upper_wick = last['high'] - max(last['open'], last['close'])
-if lower_wick > body * 2 and upper_wick < body * 0.6:
-bull_score += 2
-reasons_up.append('Паттерн: Пін-бар / Молот вгору')
-elif upper_wick > body * 2 and lower_wick < body * 0.6:
-bear_score += 2
-reasons_down.append('Паттерн: Пін-бар вниз')
-# Підрахунок результату
-adx_val = last['ADX']
-total_score = bull_score + bear_score
-if total_score == 0:
-win_prob = 50
-else:
-win_prob = int((max(bull_score, bear_score) / total_score) * 100)
-win_prob = min(94, max(60, win_prob))
-diff = abs(bull_score - bear_score)
-if diff < 2 or adx_val < 14:
-return {
-'direction': 'PAUSE',
-'win_prob': 50,
-'entry': str(price),
-'bull_score': bull_score,
-'bear_score': bear_score,
-'reasons': ['Ринок у вузькому флеті (низький ADX), краще зачекати імпульс'],
-}
-elif bull_score > bear_score:
-optimal_entry = min(price, round((price + last['EMA_9']) / 2, 5))
-return {
-'direction': 'BUY',
-'win_prob': win_prob,
-'entry': f'{optimal_entry} (ринок: {price})',
-'bull_score': bull_score,
-'bear_score': bear_score,
-'reasons': reasons_up[:5] if reasons_up else ['Перевага бичачих індикаторів'],
-}
-else:
-optimal_entry = max(price, round((price + last['EMA_9']) / 2, 5))
-return {
-'direction': 'SELL',
-'win_prob': win_prob,
-'entry': f'{optimal_entry} (ринок: {price})',
-'bull_score': bull_score,
-'bear_score': bear_score,
-'reasons': reasons_down[:5] if reasons_down else ['Перевага ведмежих індикаторів'],
-}
-except Exception as e:
-return {'error': f'❌ Помилка сервера: {str(e)}'}
+        if last['TENKAN'] > last['KIJUN'] and last['close'] > last['KIJUN']:
+            bull_score += 2
+            reasons_up.append('Ішимоку: золотий хрест Tenkan/Kijun')
+        elif last['TENKAN'] < last['KIJUN'] and last['close'] < last['KIJUN']:
+            bear_score += 2
+            reasons_down.append('Ішимоку: мертвий хрест Tenkan/Kijun')
 
---- ВЕБ-МАРШРУТИ ДЛЯ TELEGRAM MINI APP ---
+        if last['PSAR_BULL']:
+            bull_score += 1
+        elif last['PSAR_BEAR']:
+            bear_score += 1
 
+        # 7. CCI та Williams %R
+        if last['CCI'] < -100:
+            bull_score += 1
+            reasons_up.append('CCI в зоні покупок')
+        elif last['CCI'] > 100:
+            bear_score += 1
+            reasons_down.append('CCI в зоні продажів')
+
+        if last['WILLR'] < -80:
+            bull_score += 1
+        elif last['WILLR'] > -20:
+            bear_score += 1
+
+        # 8. ВИЛКИ: Вила Ендрюса (Andrews' Pitchfork)
+        price = last['close']
+        fork_band = max(forks['upper_tine'] - forks['lower_tine'], 1e-6)
+        if abs(price - forks['lower_tine']) <= fork_band * 0.15:
+            bull_score += 3
+            reasons_up.append('Вила Ендрюса: відбій від нижнього зубця 🔱')
+        elif abs(forks['upper_tine'] - price) <= fork_band * 0.15:
+            bear_score += 3
+            reasons_down.append('Вила Ендрюса: відбій від верхнього зубця 🔱')
+
+        # 9. ВИЛКИ: Золота зона Фібоначчі (0.5 - 0.618)
+        fib_low = min(forks['fib_50'], forks['fib_618'])
+        fib_high = max(forks['fib_50'], forks['fib_618'])
+        if fib_low <= price <= fib_high:
+            if forks['fibo_trend'] == 'UP':
+                bull_score += 3
+                reasons_up.append('Золота виделка Фібоначчі (0.5–0.618) 📐')
+            else:
+                bear_score += 3
+                reasons_down.append('Золота виделка Фібоначчі (0.5–0.618) 📐')
+
+        # 10. Імбаланс (FVG) та свічкові патерни
+        if last['low'] > prev2['high']:
+            bull_score += 2
+            reasons_up.append('Бичачий імбаланс (FVG)')
+        elif last['high'] < prev2['low']:
+            bear_score += 2
+            reasons_down.append('Ведмежий імбаланс (FVG)')
+
+        body = abs(last['close'] - last['open'])
+        lower_wick = min(last['open'], last['close']) - last['low']
+        upper_wick = last['high'] - max(last['open'], last['close'])
+
+        if lower_wick > body * 2 and upper_wick < body * 0.6:
+            bull_score += 2
+            reasons_up.append('Паттерн: Пін-бар / Молот вгору')
+        elif upper_wick > body * 2 and lower_wick < body * 0.6:
+            bear_score += 2
+            reasons_down.append('Паттерн: Пін-бар вниз')
+
+        # Підрахунок результату
+        adx_val = last['ADX']
+        total_score = bull_score + bear_score
+        if total_score == 0:
+            win_prob = 50
+        else:
+            win_prob = int((max(bull_score, bear_score) / total_score) * 100)
+            win_prob = min(94, max(60, win_prob))
+
+        diff = abs(bull_score - bear_score)
+
+        if diff < 2 or adx_val < 14:
+            return {
+                'direction': 'PAUSE',
+                'win_prob': 50,
+                'entry': str(price),
+                'bull_score': bull_score,
+                'bear_score': bear_score,
+                'reasons': ['Ринок у вузькому флеті (низький ADX), краще зачекати імпульс'],
+            }
+        elif bull_score > bear_score:
+            optimal_entry = min(price, round((price + last['EMA_9']) / 2, 5))
+            return {
+                'direction': 'BUY',
+                'win_prob': win_prob,
+                'entry': f'{optimal_entry} (ринок: {price})',
+                'bull_score': bull_score,
+                'bear_score': bear_score,
+                'reasons': reasons_up[:5] if reasons_up else ['Перевага бичачих індикаторів'],
+            }
+        else:
+            optimal_entry = max(price, round((price + last['EMA_9']) / 2, 5))
+            return {
+                'direction': 'SELL',
+                'win_prob': win_prob,
+                'entry': f'{optimal_entry} (ринок: {price})',
+                'bull_score': bull_score,
+                'bear_score': bear_score,
+                'reasons': reasons_down[:5] if reasons_down else ['Перевага ведмежих індикаторів'],
+            }
+
+    except Exception as e:
+        return {'error': f'❌ Помилка сервера: {str(e)}'}
+
+
+# --- ВЕБ-МАРШРУТИ ДЛЯ TELEGRAM MINI APP ---
 @app.route('/')
 def index():
-return render_template('index.html')
+    return render_template('index.html')
+
+
 @app.route('/api/signal', methods=['POST'])
 def api_signal():
-data = request.get_json() or {}
-symbol = data.get('pair', 'EUR/USD')
-minutes = data.get('minutes', 5)
-result = analyze_market_data(symbol, minutes)
-return jsonify(result)
+    data = request.get_json() or {}
+    symbol = data.get('pair', 'EUR/USD')
+    minutes = data.get('minutes', 5)
+    result = analyze_market_data(symbol, minutes)
+    return jsonify(result)
+
+
 def run_web():
-port = int(os.environ.get('PORT', 8080))
-app.run(host='0.0.0.0', port=port)
+    port = int(os.environ.get('PORT', 8080))
+    app.run(host='0.0.0.0', port=port)
 
---- КОМАНДИ TELEGRAM БОТА ---
 
+# --- КОМАНДИ TELEGRAM БОТА ---
 @bot.message_handler(commands=['start'])
 def start(message):
-markup = types.InlineKeyboardMarkup()
-web_app = types.WebAppInfo(url=WEBAPP_URL)
-markup.add(types.InlineKeyboardButton(text='🚀 Відкрити PRO-Сигнали', web_app=web_app))
-bot.send_message(
-message.chat.id,
-'👋 Натисніть кнопку нижче, щоб відкрити торговий термінал із індикаторами та вилками:',
-reply_markup=markup,
-)
-if name == 'main':
-threading.Thread(target=run_web, daemon=True).start()
-bot.polling(none_stop=True)
+    markup = types.InlineKeyboardMarkup()
+    web_app = types.WebAppInfo(url=WEBAPP_URL)
+    markup.add(types.InlineKeyboardButton(text='🚀 Відкрити PRO-Сигнали', web_app=web_app))
+    bot.send_message(
+        message.chat.id,
+        '👋 Натисніть кнопку нижче, щоб відкрити торговий термінал із індикаторами та вилками:',
+        reply_markup=markup,
+    )
+
+
+if __name__ == '__main__':
+    threading.Thread(target=run_web, daemon=True).start()
+    bot.polling(none_stop=True)
