@@ -26,6 +26,7 @@ def get_candles(pair, tf):
         'Accept': 'application/json'
     }
 
+    # 1. Основне API: Twelve Data (виправлено ендпоінт)
     try:
         resp = requests.get(
             'https://twelvedata.com',
@@ -43,6 +44,33 @@ def get_candles(pair, tf):
                 return df, None
     except Exception:
         pass
+
+    # 2. Резервне API: Yahoo Finance (виправлено URL та шлях до чарту)
+    try:
+        yf_pair = pair.replace('/', '') + '=X'
+        yf_tf = {'1 мин': '1m', '5 мин': '5m', '15 мин': '15m'}.get(tf, '5m')
+        resp = requests.get(
+            f'https://yahoo.com{yf_pair}',
+            params={'interval': yf_tf, 'range': '1d'},
+            headers=headers,
+            timeout=8
+        )
+        data = resp.json()
+        res = data['chart']['result'][0]
+        q = res['indicators']['quote'][0]
+        df = pd.DataFrame({
+            'open': q['open'],
+            'high': q['high'],
+            'low': q['low'],
+            'close': q['close']
+        }).dropna().reset_index(drop=True)
+        if len(df) >= 35:
+            CACHE[key] = {'df': df, 't': time.time()}
+            return df, None
+        return None, "Мало даних від резервного API"
+    except Exception as e:
+        return None, f"Помилка API: {str(e)[:50]}"
+
 
     try:
         yf_pair = pair.replace('/', '') + '=X'
