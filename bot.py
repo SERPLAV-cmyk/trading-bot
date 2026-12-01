@@ -343,7 +343,7 @@ reply_markup=markup,
 )
 @bot.message_handler(func=lambda m: m.text == '⬅️ Все пары')
 def go_back(message):
-start(message)
+  start(message)
 @bot.message_handler(func=lambda m: m.text in TIMEFRAMES)
 def get_signal(message):
 pair = user_pair.get(message.chat.id)
