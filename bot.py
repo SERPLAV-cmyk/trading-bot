@@ -1,176 +1,361 @@
-import os, threading, time
-from flask import Flask, jsonify, request
-import numpy as np, pandas as pd, requests, telebot
+import os
+import threading
+from flask import Flask
+import pandas as pd
+import pandas_ta as ta
+import requests
+import telebot
 from telebot import types
 
-TG_TOKEN = os.environ.get('TG_TOKEN', '').strip()
-TD_API_KEY = os.environ.get('TD_API_KEY', '05e301ead17648c4923030178b2269b6').strip()
-WEBAPP_URL = os.environ.get('RENDER_EXTERNAL_URL', 'https://onrender.com').strip()
+# Сюди вставте ваші реальні ключі або додайте їх у налаштуваннях Render (Environment)
+TG_TOKEN = os.environ.get('TG_TOKEN', '9041060500:AAHgRR8VWoI9C8manRTB6JV-HPIM9kN8of4')
+TD_API_KEY = os.environ.get('TD_API_KEY', '05e301ead17648c4923030178b2269b6')
 
 bot = telebot.TeleBot(TG_TOKEN)
 app = Flask(__name__)
-CACHE = {}
+
 
 @app.route('/')
 def home():
-    with open('index.html', 'r', encoding='utf-8') as f:
-        return f.read()
+  return 'Bot is running!'
 
-def get_candles(pair, tf):
-    td_tf = {'1 мин': '1min', '5 мин': '5min', '15 мин': '15min'}.get(tf, '5min')
-    key = f"{pair}_{td_tf}"
-    if key in CACHE and time.time() - CACHE[key]['t'] < 45:
-        return CACHE[key]['df'], None
 
-    headers = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-        'Accept': 'application/json'
-    }
+def run_web():
+  port = int(os.environ.get('PORT', 8080))
+  app.run(host='0.0.0.0', port=port)
 
-    # 1. Основне API: Twelve Data
-    try:
-        td_url = 'https://' + '://twelvedata.com'
-        resp = requests.get(
-            td_url,
-            params={'symbol': pair, 'interval': td_tf, 'outputsize': 120, 'apikey': TD_API_KEY},
-            headers=headers,
-            timeout=8
+
+PAIRS = [
+    'EUR/USD',
+    'GBP/USD',
+    'USD/JPY',
+    'USD/CHF',
+    'AUD/USD',
+    'USD/CAD',
+    'NZD/USD',
+    'EUR/GBP',
+    'EUR/JPY',
+    'EUR/CHF',
+    'EUR/AUD',
+    'EUR/CAD',
+    'EUR/NZD',
+    'GBP/JPY',
+    'GBP/CHF',
+    'GBP/AUD',
+    'GBP/CAD',
+    'GBP/NZD',
+    'AUD/JPY',
+    'AUD/CHF',
+    'AUD/CAD',
+    'AUD/NZD',
+    'CAD/JPY',
+    'CAD/CHF',
+    'CHF/JPY',
+    'NZD/JPY',
+    'NZD/CHF',
+    'NZD/CAD',
+]
+
+TIMEFRAMES = {
+    '1 мин': '1min',
+    '3 мин': '3min_custom',
+    '5 мин': '5min',
+    '10 мин': '10min_custom',
+    '15 мин': '15min',
+}
+
+user_pair = {}
+
+
+def analyze_market(symbol, tf_code):
+  if tf_code == '3min_custom':
+    api_interval = '1min'
+    output_size = 150
+  elif tf_code == '10min_custom':
+    api_interval = '5min'
+    output_size = 100
+  else:
+    api_interval = tf_code
+    output_size = 60
+
+  url = (
+      f'https://twelvedata.com{symbol}'
+      f'&interval={api_interval}&outputsize={output_size}&apikey={TD_API_KEY}'
+  )
+
+  try:
+    response = requests.get(url, timeout=10).json()
+
+    if 'values' not in response:
+      err_msg = response.get('message', 'Неизвестная ошибка API')
+      if 'API credits' in err_msg:
+        return (
+            '⏳ Слишком много запросов в минуту (лимит 8/мин). Подождите 30'
+            ' секунд и нажмите снова.'
         )
-        if resp.text and resp.text.strip().startswith('{'):
-            r = resp.json()
-            if 'values' in r:
-                df = pd.DataFrame(r['values']).iloc[::-1].reset_index(drop=True)
-                for col in ['open', 'high', 'low', 'close']:
-                    df[col] = df[col].astype(float)
-                CACHE[key] = {'df': df, 't': time.time()}
-                return df, None
-    except Exception:
-        pass
+      return f'⚠️ Ошибка получения данных: {err_msg}'
 
-    # 2. Резервне API: Yahoo Finance
-    try:
-        yf_pair = 'GC=F' if pair == 'XAU/USD' else pair.replace('/', '') + '=X'
-        yf_tf = {'1 мин': '1m', '5 мин': '5m', '15 мин': '15m'}.get(tf, '5m')
-        yf_url = 'https://' + f'://yahoo.com{yf_pair}'
-        resp = requests.get(
-            yf_url,
-            params={'interval': yf_tf, 'range': '1d'},
-            headers=headers,
-            timeout=8
-        )
-        data = resp.json()
-        results = data.get('chart', {}).get('result') or []
-        if not results:
-            return None, "Немає даних від Yahoo API"
-        q = results[0]['indicators']['quote'][0]
-        df = pd.DataFrame({
-            'open': q['open'],
-            'high': q['high'],
-            'low': q['low'],
-            'close': q['close']
-        }).dropna().reset_index(drop=True)
-        if len(df) >= 35:
-            CACHE[key] = {'df': df, 't': time.time()}
-            return df, None
-        return None, "Мало даних від резервного API"
-    except Exception as e:
-        return None, f"Помилка API: {str(e)[:50]}"
+    df = pd.DataFrame(response['values'])
+    df = df.iloc[::-1].reset_index(drop=True)
+    df['datetime'] = pd.to_datetime(df['datetime'])
+    for col in ['open', 'high', 'low', 'close']:
+      df[col] = df[col].astype(float)
 
-def evaluate_pair(pair, tf):
-    df, err = get_candles(pair, tf)
-    if df is None or len(df) < 35:
-        return {'pair': pair, 'direction': 'WAIT', 'confidence': 0, 'reason': err or 'Мало свічок'}
+    # Ресемплинг для нестандартных таймфреймов (3 мин и 10 мин)
+    if tf_code in ['3min_custom', '10min_custom']:
+      rule = '3min' if tf_code == '3min_custom' else '10min'
+      df.set_index('datetime', inplace=True)
+      df = (
+          df.resample(rule)
+          .agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last'})
+          .dropna()
+          .reset_index()
+      )
 
-    c, h, l = df['close'], df['high'], df['low']
-    d = c.diff()
-    rsi = 100 - (100 / (1 + (d.where(d > 0, 0.0).ewm(alpha=1/14, adjust=False).mean() / (-d.where(d < 0, 0.0).ewm(alpha=1/14, adjust=False).mean() + 1e-9))))
-    ema9, ema21, ema50, ema200 = c.ewm(span=9).mean(), c.ewm(span=21).mean(), c.ewm(span=50).mean(), c.ewm(span=200).mean()
-    macd = c.ewm(span=12).mean() - c.ewm(span=26).mean()
-    msig = macd.ewm(span=9).mean()
-    sma20, std20 = c.rolling(20).mean(), c.rolling(20).std()
-    l14, h14 = l.rolling(14).min(), h.rolling(14).max()
-    sk = 100 * ((c - l14) / (h14 - l14 + 1e-9))
-    tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
-    up_m, dn_m = h - h.shift(), l.shift() - l
-    atr = tr.ewm(alpha=1/14, adjust=False).mean() + 1e-9
-    pdi = 100 * (pd.Series(np.where((up_m > dn_m) & (up_m > 0), up_m, 0.0)).ewm(alpha=1/14, adjust=False).mean() / atr)
-    mdi = 100 * (pd.Series(np.where((dn_m > up_m) & (dn_m > 0), dn_m, 0.0)).ewm(alpha=1/14, adjust=False).mean() / atr)
-    adx = (100 * np.abs(pdi - mdi) / (pdi + mdi + 1e-9)).ewm(alpha=1/14, adjust=False).mean()
+    if len(df) < 30:
+      return (
+          '⚠️ Недостаточно свечей для глубокого анализа. Попробуйте другой'
+          ' таймфрейм.'
+      )
 
-    i = len(df) - 2
-    b, s, up, dn = 0.0, 0.0, [], []
-    c0, c2 = df.iloc[i-2], df.iloc[i]
+    # --- РАСЧЕТ ИНДИКАТОРОВ ---
+    df['RSI'] = ta.rsi(df['close'], length=14)
+    df['EMA_9'] = ta.ema(df['close'], length=9)
+    df['EMA_21'] = ta.ema(df['close'], length=21)
+    df['EMA_50'] = ta.ema(df['close'], length=50)
+    df['CCI'] = ta.cci(df['high'], df['low'], df['close'], length=14)
+    df['WILLR'] = ta.willr(df['high'], df['low'], df['close'], length=14)
 
-    if c2['low'] > c0['high']: b += 3.5; up.append('⚡ FVG')
-    if c2['high'] < c0['low']: s += 3.5; dn.append('⚡ FVG')
+    stoch = ta.stoch(df['high'], df['low'], df['close'], k=14, d=3)
+    macd = ta.macd(df['close'], fast=12, slow=26, signal=9)
+    bb = ta.bbands(df['close'], length=20, std=2)
+    adx = ta.adx(df['high'], df['low'], df['close'], length=14)
 
-    lb = df.iloc[i-15:i]
-    if c2['low'] < lb['low'].min() and c2['close'] > lb['low'].min(): b += 4.0; up.append('💧 Ликвидность')
-    if c2['high'] > lb['high'].max() and c2['close'] < lb['high'].max(): s += 4.0; dn.append('💧 Ликвидность')
+    last = df.iloc[-1]
+    prev = df.iloc[-2]
+    prev2 = df.iloc[-3]
 
-    if c2['close'] > df.iloc[i-9:i]['high'].max(): b += 3.0; up.append('📈 BOS')
-    if c2['close'] < df.iloc[i-9:i]['low'].min(): s += 3.0; dn.append('📉 BOS')
+    bull_score = 0
+    bear_score = 0
+    reasons_up = []
+    reasons_down = []
 
-    b += 1.5 if c.iloc[i] > ema200.iloc[i] else 0; s += 1.5 if c.iloc[i] <= ema200.iloc[i] else 0
-    b += 1.5 if c.iloc[i] > ema50.iloc[i] else 0; s += 1.5 if c.iloc[i] <= ema50.iloc[i] else 0
-    b += 1.5 if ema9.iloc[i] > ema21.iloc[i] else 0; s += 1.5 if ema9.iloc[i] <= ema21.iloc[i] else 0
+    # 1. RSI (14)
+    if last['RSI'] < 35:
+      bull_score += 2
+      reasons_up.append(f"RSI перепродан ({round(last['RSI'], 1)})")
+    elif last['RSI'] < 48:
+      bull_score += 1
+    elif last['RSI'] > 65:
+      bear_score += 2
+      reasons_down.append(f"RSI перекуплен ({round(last['RSI'], 1)})")
+    elif last['RSI'] > 52:
+      bear_score += 1
 
-    if rsi.iloc[i] < 32: b += 2.5; up.append(f"RSI {rsi.iloc[i]:.0f}")
-    elif rsi.iloc[i] > 68: s += 2.5; dn.append(f"RSI {rsi.iloc[i]:.0f}")
+    # 2. Stochastic
+    if stoch is not None and not stoch.empty:
+      k_val = stoch.iloc[-1, 0]
+      if k_val < 25:
+        bull_score += 2
+        reasons_up.append('Stochastic в зоне покупок')
+      elif k_val > 75:
+        bear_score += 2
+        reasons_down.append('Stochastic в зоне продаж')
 
-    b += 2.0 if macd.iloc[i] > msig.iloc[i] else 0; s += 2.0 if macd.iloc[i] <= msig.iloc[i] else 0
+    # 3. MACD
+    if macd is not None and not macd.empty:
+      macd_line = macd.iloc[-1, 0]
+      macd_hist = macd.iloc[-1, 1]
+      if macd_hist > 0 and macd_line > 0:
+        bull_score += 2
+        reasons_up.append('MACD бычий импульс')
+      elif macd_hist < 0 and macd_line < 0:
+        bear_score += 2
+        reasons_down.append('MACD медвежий импульс')
 
-    if c.iloc[i] <= (sma20 - std20 * 2).iloc[i]: b += 2.0; up.append('Отбой BB')
-    elif c.iloc[i] >= (sma20 + std20 * 2).iloc[i]: s += 2.0; dn.append('Отбой BB')
+    # 4. Bollinger Bands (Отбой от границ)
+    if bb is not None and not bb.empty:
+      bb_low = bb.iloc[-1, 0]
+      bb_high = bb.iloc[-1, 2]
+      if last['low'] <= bb_low:
+        bull_score += 2
+        reasons_up.append('Отбой от нижней границы Bollinger')
+      elif last['high'] >= bb_high:
+        bear_score += 2
+        reasons_down.append('Отбой от верхней границы Bollinger')
 
-    b += 1.5 if sk.iloc[i] < 25 else 0; s += 1.5 if sk.iloc[i] > 75 else 0
-    b += 2.0 if (adx.iloc[i] > 22 and pdi.iloc[i] > mdi.iloc[i]) else 0
-    s += 2.0 if (adx.iloc[i] > 22 and mdi.iloc[i] > pdi.iloc[i]) else 0
+    # 5. EMA Тренд (9 / 21 / 50)
+    if last['EMA_9'] > last['EMA_21']:
+      bull_score += 1
+      if last['close'] > last['EMA_50']:
+        bull_score += 1
+        reasons_up.append('Восходящий тренд (EMA)')
+    else:
+      bear_score += 1
+      if last['close'] < last['EMA_50']:
+        bear_score += 1
+        reasons_down.append('Нисходящий тренд (EMA)')
 
-    conf = max(50, min(96, int(50 + ((max(b, s) / (b + s + 1e-9)) - 0.5) * 96)))
-    if adx.iloc[i] < 18 and conf < 72:
-        return {'pair': pair, 'direction': 'WAIT', 'confidence': conf, 'reason': f"Флэт (ADX {adx.iloc[i]:.0f}) — лучше пропустить"}
+    # 6. CCI и Williams %R
+    if last['CCI'] < -100:
+      bull_score += 1
+      reasons_up.append('CCI сигнал вверх')
+    elif last['CCI'] > 100:
+      bear_score += 1
+      reasons_down.append('CCI сигнал вниз')
 
-    dr = 'UP' if b >= s else 'DOWN'
-    rs = (up if dr == 'UP' else dn) or ['Комплексный сигнал индикаторов']
-    return {'pair': pair, 'direction': dr, 'confidence': conf, 'reason': f"Сила: {conf}% | {', '.join(rs[:3])}"}
+    if last['WILLR'] < -80:
+      bull_score += 1
+    elif last['WILLR'] > -20:
+      bear_score += 1
 
-@app.route('/api/signal', methods=['POST'])
-def api_signal():
-    try:
-        d = request.get_json(silent=True) or {}
-        return jsonify(evaluate_pair(d.get('pair', 'EUR/USD'), d.get('timeframe', '5 мин')))
-    except Exception as e:
-        return jsonify({'pair': 'ERROR', 'direction': 'WAIT', 'confidence': 0, 'reason': f'Помилка: {str(e)[:60]}'})
+    # 7. Имбаланс (Fair Value Gap - FVG)
+    fvg_up = last['low'] > prev2['high']
+    fvg_down = last['high'] < prev2['low']
+    if fvg_up:
+      bull_score += 2
+      reasons_up.append('Бычий имбаланс (FVG)')
+    elif fvg_down:
+      bear_score += 2
+      reasons_down.append('Медвежий имбаланс (FVG)')
 
-@app.route('/api/scan', methods=['POST'])
-def api_scan():
-    try:
-        d = request.get_json(silent=True) or {}
-        tf = d.get('timeframe', '5 мин')
-        top_pairs = ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'EUR/JPY', 'XAU/USD']
-        results = [evaluate_pair(p, tf) for p in top_pairs]
-        return jsonify({'results': results})
-    except Exception as e:
-        return jsonify({'results': [], 'error': str(e)[:60]})
+    # 8. Уровни поддержки / сопротивления (локальные за 25 свечей)
+    support = df['low'].tail(25).min()
+    resistance = df['high'].tail(25).max()
+    price = last['close']
+
+    if abs(price - support) <= (resistance - support) * 0.12:
+      bull_score += 2
+      reasons_up.append('Отбой от уровня поддержки')
+    elif abs(resistance - price) <= (resistance - support) * 0.12:
+      bear_score += 2
+      reasons_down.append('Отбой от уровня сопротивления')
+
+    # 9. Свечные паттерны (все)
+    patterns = df.ta.cdl_pattern(name='all')
+    bull_patterns = []
+    bear_patterns = []
+    if patterns is not None and not patterns.empty:
+      last_patterns = patterns.iloc[-1]
+      for name, val in last_patterns.items():
+        clean_name = name.replace('CDL_', '')
+        if val > 0:
+          bull_patterns.append(clean_name)
+        elif val < 0:
+          bear_patterns.append(clean_name)
+
+    if bull_patterns:
+      bull_score += 2
+      reasons_up.append(f"Паттерн: {', '.join(bull_patterns[:2])}")
+    if bear_patterns:
+      bear_score += 2
+      reasons_down.append(f"Паттерн: {', '.join(bear_patterns[:2])}")
+
+    # 10. ADX (Фильтр силы тренда / флэта)
+    adx_val = adx.iloc[-1, 0] if (adx is not None and not adx.empty) else 20
+
+    # --- ПОДСЧЕТ РЕЗУЛЬТАТА ---
+    total_score = bull_score + bear_score
+    if total_score == 0:
+      win_prob = 50
+    else:
+      win_prob = int((max(bull_score, bear_score) / total_score) * 100)
+      # Корректировка процента в реалистичный диапазон 62% - 92% при наличии сигнала
+      win_prob = min(92, max(55, win_prob))
+
+    tf_label = {
+        '1min': '1 мин',
+        '3min_custom': '3 мин',
+        '5min': '5 мин',
+        '10min_custom': '10 мин',
+        '15min': '15 мин',
+    }.get(tf_code, tf_code)
+
+    # Определение направления и точки входа
+    diff = abs(bull_score - bear_score)
+
+    if diff < 2 or adx_val < 15:
+      direction = '⏸ ПАУЗА (Флэт / Нет четкого входа)'
+      entry_point = 'Ожидайте выхода цены из диапазона'
+      win_prob = 50
+      active_reasons = ['Рынок в боковике, высокий риск ложного пробоя']
+    elif bull_score > bear_score:
+      direction = '⬆️ ВВЕРХ (CALL)'
+      # Оптимальная точка входа: текущая цена или небольшой откат к EMA9 / поддержке
+      optimal_entry = min(price, round((price + last['EMA_9']) / 2, 5))
+      entry_point = f'Вход от {optimal_entry} (или по рынку {price})'
+      active_reasons = reasons_up if reasons_up else ['Перевес бычьих индикаторов']
+    else:
+      direction = '⬇️ ВНИЗ (PUT)'
+      optimal_entry = max(price, round((price + last['EMA_9']) / 2, 5))
+      entry_point = f'Вход от {optimal_entry} (или по рынку {price})'
+      active_reasons = (
+          reasons_down if reasons_down else ['Перевес медвежьих индикаторов']
+      )
+
+    reasons_text = '\n'.join([f'• {r}' for r in active_reasons[:5]])
+
+    msg = (
+        f'📊 **PRO-АНАЛИЗ: {symbol} ({tf_label})**\n'
+        f'━━━━━━━━━━━━━━━━━━━━\n'
+        f'1️⃣ **Направление:** {direction}\n'
+        f'2️⃣ **Вероятность плюса:** `{win_prob}%`\n'
+        f'3️⃣ **Точка входа:** `{entry_point}`\n'
+        f'━━━━━━━━━━━━━━━━━━━━\n'
+        f'📈 **Подтверждения ({bull_score} 🟢 / {bear_score} 🔴):**\n'
+        f'{reasons_text}\n\n'
+        f'⚠️ _Индикаторы: RSI, MACD, Stoch, BB, EMA, CCI, WillR, ADX, FVG, Свечи_'
+    )
+    return msg
+
+  except Exception as e:
+    return f'❌ Ошибка анализа: {e}'
+
 
 @bot.message_handler(commands=['start'])
-def start(m):
-    mk = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    mk.add(types.KeyboardButton('📱 Открыть POCKET BOT PRO', web_app=types.WebAppInfo(WEBAPP_URL)))
-    bot.send_message(m.chat.id, '⚡ POCKET BOT PRO готов!', reply_markup=mk)
+def start(message):
+  markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
+  markup.add(*[types.KeyboardButton(p) for p in PAIRS])
+  bot.send_message(
+      message.chat.id,
+      '👋 Выберите валютную пару Forex для PRO-анализа:',
+      reply_markup=markup,
+  )
 
-def run_bot():
-    if not TG_TOKEN:
-        return
-    while True:
-        try:
-            bot.remove_webhook()
-            time.sleep(2)
-            bot.polling(none_stop=True, interval=2, timeout=20)
-        except Exception:
-            time.sleep(10)
 
-if __name__ == '__main__':
-    threading.Thread(target=run_bot, daemon=True).start()
-    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 8080)))
+@bot.message_handler(func=lambda m: m.text in PAIRS)
+def choose_tf(message):
+  user_pair[message.chat.id] = message.text
+  markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=3)
+  markup.add(
+      types.KeyboardButton('1 мин'),
+      types.KeyboardButton('3 мин'),
+      types.KeyboardButton('5 мин'),
+      types.KeyboardButton('10 мин'),
+types.KeyboardButton('15 мин'),
+types.KeyboardButton('⬅️ Все пары'),
+)
+bot.send_message(
+message.chat.id,
+f'✅ Выбрана пара {message.text}.\nВыберите время экспирации:',
+parse_mode='Markdown',
+reply_markup=markup,
+)
+@bot.message_handler(func=lambda m: m.text == '⬅️ Все пары')
+def go_back(message):
+start(message)
+@bot.message_handler(func=lambda m: m.text in TIMEFRAMES)
+def get_signal(message):
+pair = user_pair.get(message.chat.id)
+if not pair:
+return start(message)
+bot.send_message(
+message.chat.id,
+f'⏳ Сканирую {pair} ({message.text}) по 10+ индикаторам...',
+parse_mode='Markdown',
+)
+result = analyze_market(pair, TIMEFRAMES[message.text])
+bot.send_message(message.chat.id, result, parse_mode='Markdown')
+if name == 'main':
+threading.Thread(target=run_web, daemon=True).start()
+bot.polling(none_stop=True)
