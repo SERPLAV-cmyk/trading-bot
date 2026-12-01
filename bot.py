@@ -1,4 +1,4 @@
-import os, threading, time
+шоimport os, threading, time
 from flask import Flask, jsonify, request
 import numpy as np, pandas as pd, requests, telebot
 from telebot import types
@@ -16,61 +16,30 @@ def home():
     with open('index.html', 'r', encoding='utf-8') as f:
         return f.read()
 def get_candles(pair, tf):
-    td_tf = {'1 мин': '1min', '5 мин': '5min', '15 мин': '15min'}.get(tf, '5min')
-    key = f"{pair}_{td_tf}"
-    if key in CACHE and time.time() - CACHE[key]['t'] < 45:
-        return CACHE[key]['df'], None
-
+    yf_pair = pair.replace('/', '') + '=X'
+    if pair == 'XAU/USD':
+        yf_pair = 'GC=F'
+    yf_tf = {'1 мин': '1m', '5 мин': '5m', '15 мин': '15m'}[tf]
+    yf_range = {'1 мин': '1d', '5 мин': '5d', '15 мин': '5d'}[tf]
     headers = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-        'Accept': 'application/json'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     }
-
-    # 1. Основне API: Twelve Data (виправлено ендпоінт)
-    try:
-        resp = requests.get(
-            'https://twelvedata.com',
-            params={'symbol': pair, 'interval': td_tf, 'outputsize': 120, 'apikey': TD_API_KEY},
-            headers=headers,
-            timeout=8
-        )
-        if resp.text and resp.text.strip().startswith('{'):
-            r = resp.json()
-            if 'values' in r:
-                df = pd.DataFrame(r['values']).iloc[::-1].reset_index(drop=True)
-                for col in ['open', 'high', 'low', 'close']:
-                    df[col] = df[col].astype(float)
-                CACHE[key] = {'df': df, 't': time.time()}
-                return df, None
-    except Exception:
-        pass
-
-    # 2. Резервне API: Yahoo Finance (виправлено URL та шлях до чарту)
-    try:
-        yf_pair = pair.replace('/', '') + '=X'
-        yf_tf = {'1 мин': '1m', '5 мин': '5m', '15 мин': '15m'}.get(tf, '5m')
-        resp = requests.get(
-            f'https://yahoo.com{yf_pair}',
-
-            params={'interval': yf_tf, 'range': '1d'},
-            headers=headers,
-            timeout=8
-        )
-        data = resp.json()
-        res = data['chart']['result'][0]
-        q = res['indicators']['quote'][0]
-        df = pd.DataFrame({
-            'open': q['open'],
-            'high': q['high'],
-            'low': q['low'],
-            'close': q['close']
-        }).dropna().reset_index(drop=True)
-        if len(df) >= 35:
-            CACHE[key] = {'df': df, 't': time.time()}
-            return df, None
-        return None, "Мало даних від резервного API"
-    except Exception as e:
-        return None, f"Помилка API: {str(e)[:50]}"
+    resp = requests.get(
+        f'https://yahoo.com{yf_pair}',
+        params={'interval': yf_tf, 'range': yf_range},
+        headers=headers,
+        timeout=5
+    )
+    data = resp.json()
+    res = data['chart']['result'][0]
+    q = res['indicators']['quote'][0]
+    df = pd.DataFrame({
+        'open': q['open'],
+        'high': q['high'],
+        'low': q['low'],
+        'close': q['close']
+    }).dropna()
+    return df
 
 
     try:
