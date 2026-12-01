@@ -51,6 +51,7 @@ def get_candles(pair, tf):
         yf_tf = {'1 мин': '1m', '5 мин': '5m', '15 мин': '15m'}.get(tf, '5m')
         resp = requests.get(
             f'https://yahoo.com{yf_pair}',
+
             params={'interval': yf_tf, 'range': '1d'},
             headers=headers,
             timeout=8
