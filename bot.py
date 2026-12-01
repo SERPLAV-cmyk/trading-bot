@@ -344,18 +344,20 @@ reply_markup=markup,
 @bot.message_handler(func=lambda m: m.text == '⬅️ Все пары')
 def go_back(message):
   start(message)
+
+
 @bot.message_handler(func=lambda m: m.text in TIMEFRAMES)
 def get_signal(message):
-pair = user_pair.get(message.chat.id)
-if not pair:
-return start(message)
-bot.send_message(
-message.chat.id,
-f'⏳ Сканирую {pair} ({message.text}) по 10+ индикаторам...',
-parse_mode='Markdown',
-)
-result = analyze_market(pair, TIMEFRAMES[message.text])
-bot.send_message(message.chat.id, result, parse_mode='Markdown')
-if name == 'main':
-threading.Thread(target=run_web, daemon=True).start()
-bot.polling(none_stop=True)
+    pair = user_pair.get(message.chat.id)
+    if not pair:
+        return start(message)
+    bot.send_message(
+        message.chat.id,
+        f'⏳ Сканирую {pair} ({message.text}) по 10+ индикаторам...',
+        parse_mode='Markdown',
+    )
+    result = analyze_market(pair, TIMEFRAMES[message.text])
+    bot.send_message(message.chat.id, result, parse_mode='Markdown')
+if __name__ == '__main__':
+     threading.Thread(target=run_web, daemon=True).start()
+     bot.polling(none_stop=True)
