@@ -1,44 +1,42 @@
 import os, threading, time
-from concurrent.futures import ThreadPoolExecutor
 from flask import Flask, jsonify, request
 import numpy as np, pandas as pd, requests, telebot
 from telebot import types
 
 TG_TOKEN = os.environ.get('TG_TOKEN', '').strip()
-TD_API_KEY = os.environ.get('TD_API_KEY', '990caaa3ded14a8a8e705f879929f386').strip()
+TD_API_KEY = os.environ.get('TD_API_KEY', '05e301ead17648c4923030178b2269b6').strip()
 WEBAPP_URL = os.environ.get('RENDER_EXTERNAL_URL', 'https://onrender.com').strip()
 
 bot = telebot.TeleBot(TG_TOKEN)
 app = Flask(__name__)
-
-TOP8 = ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'NZD/USD', 'EUR/JPY']
+CACHE = {}
 
 @app.route('/')
 def home():
     with open('index.html', 'r', encoding='utf-8') as f:
         return f.read()
+
 def get_candles(pair, tf):
     td_tf = {'1 мин': '1min', '5 мин': '5min', '15 мин': '15min'}.get(tf, '5min')
+    key = f"{pair}_{td_tf}"
+    if key in CACHE and time.time() - CACHE[key]['t'] < 45:
+        return CACHE[key]['df'], None
     try:
         resp = requests.get(
             'https://twelvedata.com',
             params={'symbol': pair, 'interval': td_tf, 'outputsize': 120, 'apikey': TD_API_KEY},
-            headers={'User-Agent': 'Mozilla/5.0'},
             timeout=10
         )
-        if resp.status_code != 200 or not resp.text.strip():
-            return None, f"HTTP {resp.status_code}: {resp.text[:60]}"
         r = resp.json()
-        if 'values' in r:
-            df = pd.DataFrame(r['values']).iloc[::-1].reset_index(drop=True)
-            for col in ['open', 'high', 'low', 'close']:
-                df[col] = df[col].astype(float)
-            return df, None
-        return None, r.get('message', 'Немає даних від API')
+        if 'values' not in r:
+            return None, r.get('message', 'Помилка API')
+        df = pd.DataFrame(r['values']).iloc[::-1].reset_index(drop=True)
+        for col in ['open', 'high', 'low', 'close']:
+            df[col] = df[col].astype(float)
+        CACHE[key] = {'df': df, 't': time.time()}
+        return df, None
     except Exception as e:
         return None, str(e)
-
-
 
 def evaluate_pair(pair, tf):
     df, err = get_candles(pair, tf)
@@ -106,10 +104,7 @@ def api_signal():
 
 @app.route('/api/scan', methods=['POST'])
 def api_scan():
-    d = request.get_json(silent=True) or {}
-    with ThreadPoolExecutor(max_workers=4) as ex:
-        res = list(ex.map(lambda p: evaluate_pair(p, d.get('timeframe', '5 мин')), TOP8))
-    return jsonify({'results': res})
+    return jsonify({'results': []})
 
 @bot.message_handler(commands=['start'])
 def start(m):
@@ -118,12 +113,15 @@ def start(m):
     bot.send_message(m.chat.id, '⚡ POCKET BOT PRO готов!', reply_markup=mk)
 
 def run_bot():
+    if not TG_TOKEN:
+        return
     while True:
         try:
             bot.remove_webhook()
-            bot.polling(none_stop=True, interval=1, timeout=20)
+            time.sleep(2)
+            bot.polling(none_stop=True, interval=2, timeout=20)
         except Exception:
-            time.sleep(5)
+            time.sleep(10)
 
 if __name__ == '__main__':
     threading.Thread(target=run_bot, daemon=True).start()
